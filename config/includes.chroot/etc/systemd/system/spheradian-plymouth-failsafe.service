@@ -1,0 +1,11 @@
+[Unit]
+Description=Quit Plymouth if SpheradianDE session fails or rescue/emergency mode is entered
+DefaultDependencies=no
+After=plymouth-start.service
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/lib/spheradianos/plymouth-handoff cleanup
+
+[Install]
+WantedBy=rescue.target emergency.target

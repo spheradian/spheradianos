@@ -1,6 +1,7 @@
 [Unit]
 Description=SpheradianOS M1 Prototype Session (Wayland Kiosk + Continuum Handoff + Fallback)
 After=systemd-user-sessions.service seatd.service plymouth-start.service spheradianos-test-fail.service spheradianos-test-stall.service
+OnFailure=spheradian-plymouth-failsafe.service
 # tty1 has one owner per boot, chosen by the same kernel switch: this session,
 # or (with spheradian.session=console) the autologin getty, which carries the
 # inverse condition in getty@tty1.service.d/spheradian-session.conf. Do not add a

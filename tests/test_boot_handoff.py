@@ -178,6 +178,16 @@ class SystemdHandoffWiringTests(unittest.TestCase):
         dropin = (SYSTEMD / "plymouth-quit.service.d" / "spheradian-handoff.conf").read_text(encoding="utf-8")
         self.assertIn("ConditionKernelCommandLine=spheradian.session=console", dropin)
 
+    def test_plymouth_failsafe_covers_rescue_emergency_and_session_failure(self) -> None:
+        session_unit = (SYSTEMD / "spheradian-session.service").read_text(encoding="utf-8")
+        self.assertIn("OnFailure=spheradian-plymouth-failsafe.service", session_unit)
+        failsafe = (SYSTEMD / "spheradian-plymouth-failsafe.service").read_text(encoding="utf-8")
+        self.assertIn("/usr/lib/spheradianos/plymouth-handoff cleanup", failsafe)
+        for target in ("rescue.target.wants", "emergency.target.wants"):
+            link = SYSTEMD / target / "spheradian-plymouth-failsafe.service"
+            self.assertTrue(link.is_symlink(), f"Missing symlink {link}")
+            self.assertEqual(os.readlink(link), "../spheradian-plymouth-failsafe.service")
+
     def test_session_service_owns_handoff_and_launch_wires_boot_3d(self) -> None:
         unit = (SYSTEMD / "spheradian-session.service").read_text(encoding="utf-8")
         self.assertNotIn("plymouth-quit-wait.service", unit)

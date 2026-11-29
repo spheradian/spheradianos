@@ -354,6 +354,9 @@ def splash_moves(guest, splash_pred=Frame.shows_splash, reduced_motion=False):
     for _ in range(samples):
         frame = guest.screen()
         if not splash_pred(frame):
+            if not reduced_motion and splash_pred is Frame.shows_splash and frame.shows_obsidian_curtain():
+                time.sleep(interval)
+                continue
             break
         taken += 1
         seed = frame.seed_area()

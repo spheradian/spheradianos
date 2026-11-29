@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-BUILD_IMAGE="${BRIDGE_BUILD_IMAGE:-docker.io/library/rust:1.100.0-trixie@sha256:ebc54bef33ec8f9a5cd05799366010f35efbb73b354fb4f2cb086ec6b9460ef5}"
+BUILD_IMAGE='docker.io/library/rust:1.100.0-trixie@sha256:ebc54bef33ec8f9a5cd05799366010f35efbb73b354fb4f2cb086ec6b9460ef5'
 OUT="config/includes.chroot/usr/lib/spheradianos/spheradian-continuum-bridge"
 
 command -v podman >/dev/null 2>&1 || {

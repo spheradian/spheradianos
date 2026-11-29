@@ -44,6 +44,12 @@ while [ "$#" -gt 0 ]; do
 	--duration)
 		shift
 		DEBUG_DURATION="${1:?--duration requires seconds}"
+		case "$DEBUG_DURATION" in
+		'' | *[!0-9.]* | *.*.* | .)
+			echo "error: --duration must be a positive number, got '$DEBUG_DURATION'" >&2
+			exit 2
+			;;
+		esac
 		;;
 	*)
 		echo "unknown option: $1" >&2
@@ -95,7 +101,7 @@ restore_file() {
 		mkdir -p "$(dirname "$dst")"
 		cp -a "$bkp" "$dst"
 	elif [ -e "${bkp}.absent" ]; then
-		rm -f "$dst"
+		rm -rf "$dst"
 	fi
 }
 
@@ -104,11 +110,14 @@ do_install() {
 	mkdir -p "$BACKUP_DIR"
 
 	for rel in \
+		/usr/share/plymouth/themes/spheradian \
+		/usr/share/plymouth/themes/spheradian-still \
 		/etc/plymouth/plymouthd.conf \
 		/etc/initramfs-tools/hooks/spheradianos-splash-themes \
 		/etc/initramfs-tools/scripts/init-top/spheradianos-motion \
 		/etc/systemd/system/plymouth-quit.service.d/spheradian-handoff.conf \
 		/etc/systemd/system/spheradian-session.service \
+		/etc/systemd/system/spheradian-plymouth-failsafe.service \
 		/usr/share/spheradianos/boot-handoff.json \
 		/usr/lib/spheradianos/plymouth-handoff \
 		/usr/lib/spheradianos/spheradian-handoff-launch \
@@ -144,6 +153,8 @@ do_install() {
 		"${TARGET_ROOT}/etc/systemd/system/plymouth-quit.service.d/spheradian-handoff.conf"
 	install -D -m 0644 "${CHROOT_SRC}/etc/systemd/system/spheradian-session.service" \
 		"${TARGET_ROOT}/etc/systemd/system/spheradian-session.service"
+	install -D -m 0644 "${CHROOT_SRC}/etc/systemd/system/spheradian-plymouth-failsafe.service" \
+		"${TARGET_ROOT}/etc/systemd/system/spheradian-plymouth-failsafe.service"
 	install -D -m 0755 "${CHROOT_SRC}/usr/lib/spheradianos/plymouth-handoff" \
 		"${TARGET_ROOT}/usr/lib/spheradianos/plymouth-handoff"
 	install -D -m 0755 "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-handoff-launch" \
@@ -187,11 +198,14 @@ do_restore() {
 		rm -rf "${TARGET_ROOT}/usr/share/plymouth/themes/spheradian" \
 			"${TARGET_ROOT}/usr/share/plymouth/themes/spheradian-still"
 		for rel in \
+			/usr/share/plymouth/themes/spheradian \
+			/usr/share/plymouth/themes/spheradian-still \
 			/etc/plymouth/plymouthd.conf \
 			/etc/initramfs-tools/hooks/spheradianos-splash-themes \
 			/etc/initramfs-tools/scripts/init-top/spheradianos-motion \
 			/etc/systemd/system/plymouth-quit.service.d/spheradian-handoff.conf \
 			/etc/systemd/system/spheradian-session.service \
+			/etc/systemd/system/spheradian-plymouth-failsafe.service \
 			/usr/share/spheradianos/boot-handoff.json \
 			/usr/lib/spheradianos/plymouth-handoff \
 			/usr/lib/spheradianos/spheradian-handoff-launch \
@@ -256,6 +270,7 @@ do_debug() {
 		exit 1
 	}
 	debug_log=$(mktemp /tmp/plymouth-spheradian-debug.XXXXXX.log)
+	trap 'plymouth quit 2>/dev/null || true' EXIT INT TERM
 	echo "Starting Plymouth in debug mode for ${DEBUG_DURATION}s (press Esc for verbose details)..."
 	plymouthd --debug --debug-file="$debug_log" --mode=boot
 	plymouth --show-splash

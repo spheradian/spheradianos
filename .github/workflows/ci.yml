@@ -76,6 +76,39 @@ jobs:
           cargo clippy --manifest-path src/continuum-bridge/Cargo.toml --all-targets --locked -- -D warnings
           cargo build --manifest-path src/continuum-bridge/Cargo.toml --release --locked
 
+      - name: Verify Rust dependency sources and OSS licenses
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          allowed = {
+              "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+              "MPL-2.0", "Zlib", "BSL-1.0", "Unicode-3.0", "Unicode-DFS-2016",
+              "CC0-1.0", "Unlicense", "NCSA",
+          }
+          for manifest in (
+              "src/audio-synth/Cargo.toml",
+              "src/boot-3d/Cargo.toml",
+              "src/continuum-bridge/Cargo.toml",
+          ):
+              meta = json.loads(
+                  subprocess.check_output(
+                      ["cargo", "metadata", "--manifest-path", manifest, "--locked", "--format-version", "1"],
+                      text=True,
+                  )
+              )
+              for pkg in meta["packages"]:
+                  src = pkg.get("source")
+                  if src is None:
+                      continue
+                  if src != "registry+https://github.com/rust-lang/crates.io-index":
+                      sys.exit(f"Disallowed crate source for {pkg['name']}: {src}")
+                  lic = pkg.get("license") or ""
+                  tokens = [t.strip("() ") for t in lic.replace(" OR ", "|").replace(" AND ", "|").replace("/", "|").split("|") if t.strip()]
+                  if not tokens or not any(t in allowed for t in tokens):
+                      sys.exit(f"Disallowed or missing license for {pkg['name']}: {lic!r}")
+          print("All locked Rust dependencies verified (crates.io + OSS licenses).")
+          PY
+
       - name: Run Python unit and config tests
         run: |
           python3 -m unittest discover -s tests -v
