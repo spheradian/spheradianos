@@ -53,9 +53,15 @@ class AudioSynthBudgets(unittest.TestCase):
         self.assertLess(duration, 5.0)
 
     def test_output_is_deterministic_and_signature_varies(self) -> None:
-        a = subprocess.run([str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True)
-        b = subprocess.run([str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True)
-        c = subprocess.run([str(SYNTH_BIN), "--mode", "arrival", "--signature", "200"], capture_output=True, check=True)
+        a = subprocess.run(
+            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
+        )
+        b = subprocess.run(
+            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
+        )
+        c = subprocess.run(
+            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "200"], capture_output=True, check=True
+        )
         self.assertEqual(a.stdout, b.stdout)
         self.assertNotEqual(a.stdout, c.stdout)
 
@@ -84,7 +90,9 @@ class AudioSynthBudgets(unittest.TestCase):
         self.assertLessEqual(total_static, 256 * 1024, f"Static footprint {total_static} exceeds 256 KiB")
 
         t0 = time.monotonic()
-        subprocess.run([str(SYNTH_BIN), "--mode", "arrival", "--signature", "2026"], capture_output=True, check=True)
+        subprocess.run(
+            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "2026"], capture_output=True, check=True
+        )
         elapsed = time.monotonic() - t0
         self.assertLess(elapsed, 0.25, f"Synth took {elapsed:.3f}s to render 4.5s of audio")
 
@@ -110,6 +118,8 @@ class BootAudioIntegration(unittest.TestCase):
         self.assertEqual(WANTS.resolve(), UNIT.resolve())
 
     def test_pipewire_packages_in_manifest(self) -> None:
-        manifest = (ROOT / "config" / "package-lists" / "spheradianos-base.list.chroot").read_text(encoding="utf-8")
+        manifest = (ROOT / "config" / "package-lists" / "spheradianos-base.list.chroot").read_text(
+            encoding="utf-8"
+        )
         for pkg in ("pipewire", "wireplumber", "pipewire-bin", "alsa-utils"):
             self.assertIn(pkg, manifest)
