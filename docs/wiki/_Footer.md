@@ -1,0 +1,1 @@
+SpheradianOS (`Apache-2.0`) · [OS Repository](https://github.com/spheradian/spheradianos/blob/main/README.md) · [Desktop Design Wiki](https://github.com/spheradian/spheradian/wiki) · [Security Policy](https://github.com/spheradian/spheradianos/blob/main/SECURITY.md)
