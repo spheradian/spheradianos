@@ -22,6 +22,7 @@ FORBIDDEN_PREFIXES: tuple[str, ...] = (
     "budgie-",
     "enlightenment",
     "xorg",
+    "xwayland",
     "xserver-xorg",
     "kali-",
     "parrot-",

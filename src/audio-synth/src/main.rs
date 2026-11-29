@@ -1,36 +1,14 @@
-#![no_std]
-#![no_main]
+#![forbid(unsafe_code)]
 
-use core::ffi::CStr;
-use core::panic::PanicInfo;
-
-#[link(name = "c")]
-extern "C" {
-    fn abort() -> !;
-    fn write(fd: i32, buf: *const u8, count: usize) -> isize;
-}
-
-#[link(name = "m")]
-extern "C" {
-    fn cosf(x: f32) -> f32;
-    fn expf(x: f32) -> f32;
-    fn powf(x: f32, y: f32) -> f32;
-    fn sinf(x: f32) -> f32;
-    fn tanhf(x: f32) -> f32;
-}
-
-#[panic_handler]
-fn panic(_: &PanicInfo) -> ! {
-    // SAFETY: abort() terminates immediately on unrecoverable panic in no_std.
-    unsafe { abort() }
-}
+use std::io::{self, BufWriter, Write};
+use std::process::ExitCode;
 
 const SAMPLE_RATE: u32 = 44_100;
 const SR_F32: f32 = 44_100.0;
 const SR_F64: f64 = 44_100.0;
 const CHUNK_FRAMES: usize = 1024;
-const TWO_PI: f32 = 6.283_185_5;
-const PI: f32 = 3.141_592_7;
+const TWO_PI: f32 = core::f32::consts::TAU;
+const PI: f32 = core::f32::consts::PI;
 const PEAK_CAP: f32 = 0.251_188_64; // 10^(-12/20) = -12 dBFS
 
 const T_IGNITE: f64 = 1.0;
@@ -122,7 +100,7 @@ fn svf_step(rng: &mut u32, cutoff: f32, q: f32, st: &mut [f32; 2], highpass: boo
     } else {
         cutoff
     };
-    let f = 2.0 * unsafe { sinf(PI * c / SR_F32) };
+    let f = 2.0 * (PI * c / SR_F32).sin();
     st[0] += f * st[1];
     let high = rng_next(rng) - st[0] - q * st[1];
     st[1] += f * high;
@@ -147,13 +125,11 @@ impl Phasor {
 
     fn new(freq_hz: f32, phase: f32) -> Self {
         let w = TWO_PI * freq_hz / SR_F32;
-        unsafe {
-            Self {
-                c: cosf(phase),
-                s: sinf(phase),
-                dc: cosf(w),
-                ds: sinf(w),
-            }
+        Self {
+            c: phase.cos(),
+            s: phase.sin(),
+            dc: w.cos(),
+            ds: w.sin(),
         }
     }
 
@@ -227,13 +203,13 @@ impl BellVoice {
         for p in 0..4 {
             self.partials[p] = Phasor::new(freq * PARTIAL_RATIO[p], 0.0);
             self.env[p] = PARTIAL_WEIGHT[p];
-            self.decay_mul[p] = unsafe { expf(-1.0 / (note.decay * PARTIAL_FADE[p] * SR_F32)) };
+            self.decay_mul[p] = (-1.0 / (note.decay * PARTIAL_FADE[p] * SR_F32)).exp();
         }
         self.fm = Phasor::new(freq * 2.76, 0.0);
         self.fm_env = if variant == Variant::Dojo { 0.85 } else { 0.45 };
-        self.fm_mul = unsafe { expf(-1.0 / (0.018 * SR_F32)) };
+        self.fm_mul = (-1.0 / (0.018 * SR_F32)).exp();
         self.trans_env = 0.24;
-        self.trans_mul = unsafe { expf(-1.0 / (0.004 * SR_F32)) };
+        self.trans_mul = (-1.0 / (0.004 * SR_F32)).exp();
         self.trans_cut = if freq * 3.5 > 6500.0 { 6500.0 } else { freq * 3.5 };
         self.noise_st = [0.0; 2];
     }
@@ -263,10 +239,10 @@ impl BellVoice {
             self.env[0] *= self.decay_mul[0];
             self.env[1] *= self.decay_mul[1];
         } else {
-            for p in 0..4 {
+            for (p, &ratio) in PARTIAL_RATIO.iter().enumerate() {
                 let s = self.partials[p].step();
                 // Linearized phase-modulation approximation for crisp mallet onset.
-                let mod_s = s + (fm_mod / PARTIAL_RATIO[p]) * self.partials[p].c;
+                let mod_s = s + (fm_mod / ratio) * self.partials[p].c;
                 tone += self.env[p] * mod_s;
                 self.env[p] *= self.decay_mul[p];
             }
@@ -324,7 +300,7 @@ impl ChordVoice {
     fn init(&mut self, idx: usize, variant: Variant) {
         let onset = T_UNFOLD + 0.022 * (idx as f64);
         self.start_frame = (onset * SR_F64) as u64;
-        self.pan = 0.5 + 0.35 * unsafe { sinf((idx as f32) * 2.1) };
+        self.pan = 0.5 + 0.35 * ((idx as f32) * 2.1).sin();
         self.level = 0.14 / (1.0 + 0.22 * (idx as f32));
         let base_f = RELEASE_CHORD[idx];
         let freq = match variant {
@@ -336,11 +312,11 @@ impl ChordVoice {
         self.oct = Phasor::new(freq * 2.0, 0.0);
         self.fm = Phasor::new(freq * 2.0, 0.0);
         self.env = 1.0;
-        self.env_mul = unsafe { expf(-1.0 / (2.2 * SR_F32)) };
+        self.env_mul = (-1.0 / (2.2 * SR_F32)).exp();
         self.oct_env = 0.20;
-        self.oct_mul = unsafe { expf(-1.0 / (1.1 * SR_F32)) };
+        self.oct_mul = (-1.0 / (1.1 * SR_F32)).exp();
         self.fm_env = 0.28;
-        self.fm_mul = unsafe { expf(-1.0 / (0.12 * SR_F32)) };
+        self.fm_mul = (-1.0 / (0.12 * SR_F32)).exp();
     }
 
     #[inline]
@@ -422,11 +398,11 @@ impl Reverb {
         self.damp = [0.0; 4];
         self.ap = [[0.0; AP_MAX]; 3];
         self.ap_pos = [0; 3];
-        for i in 0..4 {
-            self.comb_len[i] = (CLENS[i] + offset).min(COMB_MAX);
+        for (dst, &len) in self.comb_len.iter_mut().zip(CLENS.iter()) {
+            *dst = (len + offset).min(COMB_MAX);
         }
-        for i in 0..3 {
-            self.ap_len[i] = (ALENS[i] + offset).min(AP_MAX);
+        for (dst, &len) in self.ap_len.iter_mut().zip(ALENS.iter()) {
+            *dst = (len + offset).min(AP_MAX);
         }
     }
 
@@ -469,31 +445,24 @@ struct SynthState {
     chord: [ChordVoice; 6],
     pad_osc: [Phasor; 6], // 3 voices * L/R
     pad_mod: [Phasor; 6],
-    pcm: [i16; CHUNK_FRAMES * 2],
+    pcm: [u8; CHUNK_FRAMES * 4],
 }
 
-static mut STATE: SynthState = SynthState {
-    rev_l: Reverb::ZERO,
-    rev_r: Reverb::ZERO,
-    bells: [BellVoice::ZERO; 15],
-    chord: [ChordVoice::ZERO; 6],
-    pad_osc: [Phasor::ZERO; 6],
-    pad_mod: [Phasor::ZERO; 6],
-    pcm: [0; CHUNK_FRAMES * 2],
-};
-
-fn write_all(buf: &[u8]) {
-    let mut off = 0;
-    while off < buf.len() {
-        let n = unsafe { write(1, buf.as_ptr().add(off), buf.len() - off) };
-        if n <= 0 {
-            break;
-        }
-        off += n as usize;
+impl SynthState {
+    fn new_boxed() -> Box<Self> {
+        Box::new(Self {
+            rev_l: Reverb::ZERO,
+            rev_r: Reverb::ZERO,
+            bells: [BellVoice::ZERO; 15],
+            chord: [ChordVoice::ZERO; 6],
+            pad_osc: [Phasor::ZERO; 6],
+            pad_mod: [Phasor::ZERO; 6],
+            pcm: [0u8; CHUNK_FRAMES * 4],
+        })
     }
 }
 
-fn write_wav_header(frames: u32) {
+fn write_wav_header<W: Write>(out: &mut W, frames: u32) -> io::Result<()> {
     let data_bytes = frames * 4;
     let riff_size = 36 + data_bytes;
     let mut hdr = [0u8; 44];
@@ -510,76 +479,52 @@ fn write_wav_header(frames: u32) {
     hdr[34..36].copy_from_slice(&16u16.to_le_bytes());
     hdr[36..40].copy_from_slice(b"data");
     hdr[40..44].copy_from_slice(&data_bytes.to_le_bytes());
-    write_all(&hdr);
+    out.write_all(&hdr)
 }
 
-fn parse_u32(bytes: &[u8]) -> Option<u32> {
-    if bytes.is_empty() {
-        return None;
-    }
-    let mut val = 0u32;
-    for &b in bytes {
-        if !b.is_ascii_digit() {
-            return None;
-        }
-        val = val.saturating_mul(10).saturating_add((b - b'0') as u32);
-    }
-    Some(val)
-}
-
-#[no_mangle]
-pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
+fn main() -> ExitCode {
     let mut t_offset = T_UNFOLD;
     let mut sig: u32 = 2026;
     let mut wav = false;
     let mut variant = Variant::Normal;
 
-    let mut i = 1isize;
-    while i < argc {
-        // SAFETY: argv[i] is a valid NUL-terminated C string for i < argc.
-        let arg = unsafe { CStr::from_ptr(*argv.offset(i) as *const core::ffi::c_char) }.to_bytes();
-        if arg == b"--mode" && i + 1 < argc {
-            i += 1;
-            let val = unsafe { CStr::from_ptr(*argv.offset(i) as *const core::ffi::c_char) }.to_bytes();
-            match val {
-                b"full" => t_offset = 0.0,
-                b"resolve" => t_offset = T_RESOLVE,
-                b"arrival" => t_offset = T_UNFOLD,
-                _ => return 2,
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--mode" => match args.next().as_deref() {
+                Some("full") => t_offset = 0.0,
+                Some("resolve") => t_offset = T_RESOLVE,
+                Some("arrival") => t_offset = T_UNFOLD,
+                _ => return ExitCode::from(2),
+            },
+            "--signature" => {
+                let Some(val) = args.next() else {
+                    return ExitCode::from(2);
+                };
+                sig = val.parse::<u32>().unwrap_or(2026).max(1);
             }
-        } else if arg == b"--signature" && i + 1 < argc {
-            i += 1;
-            let val = unsafe { CStr::from_ptr(*argv.offset(i) as *const core::ffi::c_char) }.to_bytes();
-            sig = parse_u32(val).unwrap_or(2026);
-            if sig == 0 {
-                sig = 1;
-            }
-        } else if arg == b"--variant" && i + 1 < argc {
-            i += 1;
-            let val = unsafe { CStr::from_ptr(*argv.offset(i) as *const core::ffi::c_char) }.to_bytes();
-            variant = match val {
-                b"normal" => Variant::Normal,
-                b"playful" => Variant::Playful,
-                b"dojo" => Variant::Dojo,
-                b"retro" => Variant::Retro,
-                b"console" => Variant::Console,
-                _ => return 2,
-            };
-        } else if arg == b"--wav" {
-            wav = true;
-        } else {
-            return 2;
+            "--variant" => match args.next().as_deref() {
+                Some("normal") => variant = Variant::Normal,
+                Some("playful") => variant = Variant::Playful,
+                Some("dojo") => variant = Variant::Dojo,
+                Some("retro") => variant = Variant::Retro,
+                Some("console") => variant = Variant::Console,
+                _ => return ExitCode::from(2),
+            },
+            "--wav" => wav = true,
+            _ => return ExitCode::from(2),
         }
-        i += 1;
     }
+
+    let stdout = io::stdout();
+    let mut out = BufWriter::with_capacity(CHUNK_FRAMES * 4, stdout.lock());
 
     let total_frames = ((T_END - t_offset) * SR_F64) as u32;
-    if wav {
-        write_wav_header(total_frames);
+    if wav && write_wav_header(&mut out, total_frames).is_err() {
+        return ExitCode::SUCCESS;
     }
 
-    // SAFETY: Single-threaded entry point; STATE is accessed exclusively here.
-    let st = unsafe { &mut *core::ptr::addr_of_mut!(STATE) };
+    let mut st = SynthState::new_boxed();
     st.rev_l.init(0);
     st.rev_r.init(37);
 
@@ -654,7 +599,7 @@ pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
             }
 
             // 3. Seed breath (Ignite+0.4 -> Wake+0.5).
-            if t >= T_IGNITE + 0.4 && t < T_WAKE + 0.5 {
+            if (T_IGNITE + 0.4..T_WAKE + 0.5).contains(&t) {
                 let sw = 0.6 + 0.4 * lfo_seed.step();
                 let lvl = 0.03
                     * smoothf(T_IGNITE + 0.4, T_IGNITE + 1.8, t)
@@ -666,11 +611,10 @@ pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
             }
 
             // 4. Resolve resonant whoosh riser (SFX movement).
-            if t >= T_RESOLVE && t < T_UNFOLD + 0.1 && variant != Variant::Console {
+            if (T_RESOLVE..T_UNFOLD + 0.1).contains(&t) && variant != Variant::Console {
                 let u = clampf(((t - T_RESOLVE) / (T_UNFOLD - T_RESOLVE)) as f32, 0.0, 1.0);
-                let cut = 250.0 * unsafe { powf(14.0, u) };
-                let lvl = 0.10 * unsafe { powf(u, 1.5) }
-                    * (1.0 - smoothf(T_UNFOLD - 0.02, T_UNFOLD + 0.1, t));
+                let cut = 250.0 * 14.0f32.powf(u);
+                let lvl = 0.10 * u.powf(1.5) * (1.0 - smoothf(T_UNFOLD - 0.02, T_UNFOLD + 0.1, t));
                 l += lvl * svf_step(&mut rng, cut, 0.45, &mut sweep_st[0], false);
                 r += lvl * svf_step(&mut rng, cut, 0.45, &mut sweep_st[1], false);
             }
@@ -679,20 +623,21 @@ pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
             if t >= T_UNFOLD {
                 let uage = t - T_UNFOLD;
                 let uage_f = uage as f32;
-                let env = smoothf(0.0, 0.018, uage) * unsafe { expf(-uage_f / 1.5) };
-                let settle = 1.0 + (if variant == Variant::Dojo { 0.85 } else { 0.42 })
-                    * unsafe { expf(-uage_f / 0.028) } as f64;
+                let env = smoothf(0.0, 0.018, uage) * (-uage_f / 1.5).exp();
+                let settle = 1.0
+                    + (if variant == Variant::Dojo { 0.85 } else { 0.42 })
+                        * (-uage_f / 0.028).exp() as f64;
                 let mut bsum = 0.0f32;
                 for v in 0..3 {
                     bloom_ph[v] += (TWO_PI as f64) * BLOOM_FREQ[v] * settle / SR_F64;
-                    bsum += BLOOM_LVL[v] * unsafe { sinf(bloom_ph[v] as f32) };
+                    bsum += BLOOM_LVL[v] * (bloom_ph[v] as f32).sin();
                 }
-                let warm = unsafe { tanhf(bsum * 1.5) } / 1.5;
+                let warm = (bsum * 1.5).tanh() / 1.5;
                 l += env * warm;
                 r += env * warm;
 
                 if uage < 1.2 && variant != Variant::Console {
-                    let alvl = 0.048 * smoothf(0.0, 0.025, uage) * unsafe { expf(-uage_f / 0.32) };
+                    let alvl = 0.048 * smoothf(0.0, 0.025, uage) * (-uage_f / 0.32).exp();
                     l += alvl * svf_step(&mut rng, 5000.0, 0.7, &mut air_st[0], true);
                     r += alvl * svf_step(&mut rng, 5000.0, 0.7, &mut air_st[1], true);
                 }
@@ -708,10 +653,13 @@ pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
             let rl = st.rev_l.step(l, reverb_wet);
             let rr = st.rev_r.step(r, reverb_wet);
             let tail = 1.0 - smoothf(T_END - 1.0, T_END - 0.05, t);
-            let out_l = unsafe { tanhf((rl + 0.06 * rr) * 1.1) } * PEAK_CAP * tail;
-            let out_r = unsafe { tanhf((rr + 0.06 * rl) * 1.1) } * PEAK_CAP * tail;
-            st.pcm[k * 2] = (clampf(out_l, -PEAK_CAP, PEAK_CAP) * 32_767.0) as i16;
-            st.pcm[k * 2 + 1] = (clampf(out_r, -PEAK_CAP, PEAK_CAP) * 32_767.0) as i16;
+            let out_l = ((rl + 0.06 * rr) * 1.1).tanh() * PEAK_CAP * tail;
+            let out_r = ((rr + 0.06 * rl) * 1.1).tanh() * PEAK_CAP * tail;
+            let s_l = (clampf(out_l, -PEAK_CAP, PEAK_CAP) * 32_767.0) as i16;
+            let s_r = (clampf(out_r, -PEAK_CAP, PEAK_CAP) * 32_767.0) as i16;
+            let off = k * 4;
+            st.pcm[off..off + 2].copy_from_slice(&s_l.to_le_bytes());
+            st.pcm[off + 2..off + 4].copy_from_slice(&s_r.to_le_bytes());
         }
 
         // Renormalize phasors once per chunk to eliminate drift.
@@ -729,13 +677,12 @@ pub extern "C" fn main(argc: isize, argv: *const *const u8) -> i32 {
         lfo_seed.renorm();
         lfo_cut.renorm();
 
-        // SAFETY: pcm is initialized for nframes * 2 i16 samples (= nframes * 4 bytes).
-        let bytes = unsafe {
-            core::slice::from_raw_parts(st.pcm.as_ptr() as *const u8, nframes * 4)
-        };
-        write_all(bytes);
+        if out.write_all(&st.pcm[..nframes * 4]).is_err() {
+            break;
+        }
         base += nframes as u32;
     }
 
-    0
+    let _ = out.flush();
+    ExitCode::SUCCESS
 }

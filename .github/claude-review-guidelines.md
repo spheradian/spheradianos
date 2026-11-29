@@ -16,8 +16,8 @@ Review every pull request against the rules in `docs/ENGINEERING-PLAN.md` and ac
   - Never commit threat models, exploit details, or audit specifics belonging to `spheradian/security`; PR security notes must stay neutral (`None` or `See private tracker`).
 
 ## 2. Distribution & ADR Invariants
-- **Minimal Debian `trixie` (`auto/config`, `config/package-lists/`):**
-  - Preserve `--distribution trixie`, `--variant=minbase`, `--apt-recommends false`, `--debian-installer none`, `--chroot-squashfs-compression-type zstd` (`ADR-004`), and `--firmware-binary false` / `--firmware-chroot false` (`ADR-007`).
+- **Minimal Debian `sid` rolling base (`ADR-018`, `auto/config`, `config/package-lists/`):**
+  - Preserve `--distribution sid` (with temporary Issue #45 `trixie` Plymouth pin only, removing the temporary apt source in the chroot hook), `--variant=minbase`, `--apt-recommends false`, `--debian-installer none`, `--chroot-squashfs-compression-type zstd` (`ADR-004`), and `--firmware-binary false` / `--firmware-chroot false` (`ADR-007`).
   - Every package line in `config/package-lists/*.list.chroot` must have a one-line `#` justification comment directly above it and zero inline `#` comments; forbid `task-`, `gnome-`, `kde-`, `plasma-`, `xfce4`, `lxqt`, `lxde`, `mate-`, `cinnamon`, `budgie-`, `enlightenment`, `xorg`, `xwayland`, `xserver-xorg`, `kali-`, `parrot-`, `indi-`, `libindi`, heavyweight display managers (`gdm3`, `sddm`, `lightdm`, `lxdm`, `xdm`), and telemetry, cleartext, remote-daemon, or opaque-proxy packages enforced by `scripts/audit_packages.py` and `tests/test_distro_config.py`.
 - **Boot experience (`ADR-002`, `docs/BOOT-EXPERIENCE.md`):**
   - Preserve zero-prompt bootloader defaults (`timeout=0`, hidden menu, no audio beep) and honest Plymouth failure reporting (`boot-watch`, `spheradian.motion=reduced`, no hidden errors).

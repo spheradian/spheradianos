@@ -1,0 +1,26 @@
+#!/bin/sh
+# Build src/audio-synth inside a digest-pinned Debian trixie Rust container and
+# stage it into config/includes.chroot/usr/lib/spheradianos/spheradian-audio-synth
+# (ADR-005, ADR-012).
+set -eu
+cd "$(dirname "$0")/.."
+
+BUILD_IMAGE="${AUDIO_SYNTH_BUILD_IMAGE:-docker.io/library/rust:1.100.0-trixie@sha256:ebc54bef33ec8f9a5cd05799366010f35efbb73b354fb4f2cb086ec6b9460ef5}"
+OUT="config/includes.chroot/usr/lib/spheradianos/spheradian-audio-synth"
+
+command -v podman >/dev/null 2>&1 || {
+	echo "error: 'podman' not found" >&2
+	exit 1
+}
+
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT INT TERM
+
+cp -r src/audio-synth/. "$tmp_dir/"
+rm -rf "$tmp_dir/target"
+podman run --rm -v "$tmp_dir:/src:Z" -w /src "$BUILD_IMAGE" \
+	cargo build --release --locked
+
+mkdir -p "$(dirname "$OUT")"
+install -m 0755 "$tmp_dir/target/release/spheradian-audio-synth" "$OUT"
+echo "staged $OUT (built in $BUILD_IMAGE)"

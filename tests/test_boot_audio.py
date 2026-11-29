@@ -1,7 +1,8 @@
-"""Tests for procedural boot audio (BOOT-EXPERIENCE.md B5, ADR-005).
+"""Tests for procedural boot audio (BOOT-EXPERIENCE.md B5, ADR-005, ADR-012).
 
-Verifies console-grade budgets (<= 64 KiB binary, -12 dBFS peak cap, non-zero
-waveform), deterministic per-signature generation, and systemd/PipeWire gating.
+Verifies safe Rust source (#![forbid(unsafe_code)]), budgets (<= 512 KiB safe
+binary, -12 dBFS peak cap, non-zero waveform), deterministic per-signature
+generation, and hardened systemd/PipeWire gating.
 """
 
 import math
@@ -13,7 +14,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SYNTH_BIN = ROOT / "config" / "includes.chroot" / "usr" / "lib" / "spheradianos" / "spheradian-audio-synth"
+SYNTH_CRATE = ROOT / "src" / "audio-synth"
+STAGED_BIN = ROOT / "config" / "includes.chroot" / "usr" / "lib" / "spheradianos" / "spheradian-audio-synth"
+BUILT_BIN = SYNTH_CRATE / "target" / "release" / "spheradian-audio-synth"
 WRAPPER = ROOT / "config" / "includes.chroot" / "usr" / "lib" / "spheradianos" / "spheradian-boot-audio"
 UNIT = ROOT / "config" / "includes.chroot" / "etc" / "systemd" / "system" / "spheradian-boot-audio.service"
 WANTS = (
@@ -28,15 +31,34 @@ WANTS = (
 )
 
 
+def resolve_synth_bin() -> Path:
+    if BUILT_BIN.is_file():
+        return BUILT_BIN
+    if STAGED_BIN.is_file():
+        return STAGED_BIN
+    subprocess.run(
+        ["cargo", "build", "--manifest-path", str(SYNTH_CRATE / "Cargo.toml"), "--release", "--locked"],
+        check=True,
+    )
+    return BUILT_BIN
+
+
 class AudioSynthBudgets(unittest.TestCase):
-    def test_compiled_synth_exists_and_fits_64kib_budget(self) -> None:
-        self.assertTrue(SYNTH_BIN.is_file(), f"Missing compiled synth: {SYNTH_BIN}")
-        self.assertTrue(os.access(SYNTH_BIN, os.X_OK))
-        self.assertLessEqual(SYNTH_BIN.stat().st_size, 64 * 1024)
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.synth_bin = resolve_synth_bin()
+
+    def test_source_forbids_unsafe_and_binary_fits_budget(self) -> None:
+        src = (SYNTH_CRATE / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn("#![forbid(unsafe_code)]", src)
+        self.assertNotIn("unsafe ", src)
+        self.assertTrue(self.synth_bin.is_file(), f"Missing compiled synth: {self.synth_bin}")
+        self.assertTrue(os.access(self.synth_bin, os.X_OK))
+        self.assertLessEqual(self.synth_bin.stat().st_size, 512 * 1024)
 
     def test_arrival_output_respects_peak_cap_and_duration(self) -> None:
         res = subprocess.run(
-            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "2026", "--wav"],
+            [str(self.synth_bin), "--mode", "arrival", "--signature", "2026", "--wav"],
             capture_output=True,
             check=True,
         )
@@ -54,13 +76,13 @@ class AudioSynthBudgets(unittest.TestCase):
 
     def test_output_is_deterministic_and_signature_varies(self) -> None:
         a = subprocess.run(
-            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
+            [str(self.synth_bin), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
         )
         b = subprocess.run(
-            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
+            [str(self.synth_bin), "--mode", "arrival", "--signature", "100"], capture_output=True, check=True
         )
         c = subprocess.run(
-            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "200"], capture_output=True, check=True
+            [str(self.synth_bin), "--mode", "arrival", "--signature", "200"], capture_output=True, check=True
         )
         self.assertEqual(a.stdout, b.stdout)
         self.assertNotEqual(a.stdout, c.stdout)
@@ -69,7 +91,16 @@ class AudioSynthBudgets(unittest.TestCase):
         outputs = {}
         for variant in ("normal", "playful", "dojo", "retro", "console"):
             res = subprocess.run(
-                [str(SYNTH_BIN), "--mode", "arrival", "--signature", "2026", "--variant", variant, "--wav"],
+                [
+                    str(self.synth_bin),
+                    "--mode",
+                    "arrival",
+                    "--signature",
+                    "2026",
+                    "--variant",
+                    variant,
+                    "--wav",
+                ],
                 capture_output=True,
                 check=True,
             )
@@ -84,14 +115,14 @@ class AudioSynthBudgets(unittest.TestCase):
     def test_static_ram_and_generation_speed_within_budget(self) -> None:
         import time
 
-        size_res = subprocess.run(["size", str(SYNTH_BIN)], capture_output=True, text=True, check=True)
+        size_res = subprocess.run(["size", str(self.synth_bin)], capture_output=True, text=True, check=True)
         parts = size_res.stdout.splitlines()[1].split()
         total_static = int(parts[3])
-        self.assertLessEqual(total_static, 256 * 1024, f"Static footprint {total_static} exceeds 256 KiB")
+        self.assertLessEqual(total_static, 512 * 1024, f"Static footprint {total_static} exceeds 512 KiB")
 
         t0 = time.monotonic()
         subprocess.run(
-            [str(SYNTH_BIN), "--mode", "arrival", "--signature", "2026"], capture_output=True, check=True
+            [str(self.synth_bin), "--mode", "arrival", "--signature", "2026"], capture_output=True, check=True
         )
         elapsed = time.monotonic() - t0
         self.assertLess(elapsed, 0.25, f"Synth took {elapsed:.3f}s to render 4.5s of audio")
@@ -109,11 +140,15 @@ class BootAudioIntegration(unittest.TestCase):
         self.assertIn("audio-ready", text)
         self.assertIn("spheradian.audio=playful", text)
 
-    def test_systemd_unit_is_unprivileged_and_enabled(self) -> None:
+    def test_systemd_unit_is_unprivileged_hardened_and_enabled(self) -> None:
         text = UNIT.read_text(encoding="utf-8")
         self.assertIn("User=spheradian", text)
         self.assertIn("RuntimeDirectory=spheradian-boot-audio", text)
+        self.assertIn("ConditionKernelCommandLine=spheradian.session=console", text)
         self.assertIn("ConditionKernelCommandLine=!spheradian.audio=off", text)
+        self.assertIn("NoNewPrivileges=yes", text)
+        self.assertIn("ProtectSystem=strict", text)
+        self.assertIn("PrivateNetwork=yes", text)
         self.assertTrue(WANTS.is_symlink())
         self.assertEqual(WANTS.resolve(), UNIT.resolve())
 

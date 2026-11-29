@@ -63,6 +63,10 @@ jobs:
         with:
           args: format --check
 
+      - name: Build procedural boot audio synth (safe Rust, locked)
+        run: |
+          cargo build --manifest-path src/audio-synth/Cargo.toml --release --locked
+
       - name: Run Python unit and config tests
         run: |
           python3 -m unittest discover -s tests -v
