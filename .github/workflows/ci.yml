@@ -66,9 +66,15 @@ jobs:
         with:
           args: format --check
 
-      - name: Build procedural boot audio synth (safe Rust, locked)
+      - name: Build and check Rust boot components (safe Rust, locked)
         run: |
+          cargo clippy --manifest-path src/audio-synth/Cargo.toml --all-targets --locked -- -D warnings
           cargo build --manifest-path src/audio-synth/Cargo.toml --release --locked
+          cargo clippy --manifest-path src/boot-3d/Cargo.toml --all-targets --locked -- -D warnings
+          cargo test --manifest-path src/boot-3d/Cargo.toml --locked
+          cargo build --manifest-path src/boot-3d/Cargo.toml --release --locked
+          cargo clippy --manifest-path src/continuum-bridge/Cargo.toml --all-targets --locked -- -D warnings
+          cargo build --manifest-path src/continuum-bridge/Cargo.toml --release --locked
 
       - name: Run Python unit and config tests
         run: |

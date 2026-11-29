@@ -45,9 +45,18 @@ jobs:
         run: |
           scripts/build-spheradian.sh
 
+      - name: Build and stage pinned brush shell (ADR-017)
+        run: |
+          scripts/build-brush.sh
+
       - name: Build and stage procedural boot audio synth (B5)
         run: |
           scripts/build-audio-synth.sh
+
+      - name: Build and stage real-time 3D boot engine and continuum bridge
+        run: |
+          scripts/build-boot-3d.sh
+          scripts/build-continuum-bridge.sh
 
       - name: Build ISO in Debian trixie container
         run: |

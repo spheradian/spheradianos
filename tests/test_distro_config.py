@@ -337,11 +337,10 @@ class DistroConfigTests(unittest.TestCase):
                 "firmware-linux-free\t20241210-2",
                 "libx11-6:amd64\t2:1.8.12-1",
                 "plymouth\t24.004.60-5",
-                "xwayland\t2:24.1",
                 "zstd\t1.5.7+dfsg-1",
             )
             clean.write_text("\n".join(clean_lines) + "\n", encoding="utf-8")
-            self.assertEqual(audit_packages.audit_manifest_file(clean), (6, []))
+            self.assertEqual(audit_packages.audit_manifest_file(clean), (5, []))
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
                 self.assertEqual(audit_packages.main([str(clean)]), 0)
@@ -350,6 +349,7 @@ class DistroConfigTests(unittest.TestCase):
             tainted_lines = (
                 "indi-dsi\t0.4",
                 "libindidriver1:amd64\t1.9.9",
+                "xwayland\t2:24.1",
                 "xserver-xorg-core\t2:21.1",
                 "openssh-server\t1:9.9",
                 "popularity-contest\t1.76",
@@ -391,6 +391,7 @@ class DistroConfigTests(unittest.TestCase):
                 "xdm",
                 "xfce4",
                 "xserver-xorg-core",
+                "xwayland",
             ]
             self.assertEqual(audit_packages.audit_manifest_file(tainted), (21, expected))
             stderr = io.StringIO()

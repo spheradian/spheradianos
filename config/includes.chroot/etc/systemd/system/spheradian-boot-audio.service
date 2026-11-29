@@ -1,6 +1,8 @@
 [Unit]
-Description=SpheradianOS Procedural Boot Audio (B5, non-blocking)
+Description=SpheradianOS Procedural Boot Audio (B5, console-session only, non-blocking)
 After=systemd-user-sessions.service plymouth-quit-wait.service
+# Mutually exclusive with spheradian-session.service (!spheradian.session=console),
+# so boot audio is triggered by exactly one owner per boot.
 ConditionKernelCommandLine=spheradian.session=console
 ConditionKernelCommandLine=!spheradian.audio=off
 ConditionKernelCommandLine=!spheradian.splash=off
@@ -14,6 +16,22 @@ RuntimeDirectory=spheradian-boot-audio
 RuntimeDirectoryPreserve=yes
 ExecStart=/usr/lib/spheradianos/spheradian-boot-audio
 TimeoutStopSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+DevicePolicy=closed
+DeviceAllow=char-alsa rw
 
 [Install]
 WantedBy=multi-user.target

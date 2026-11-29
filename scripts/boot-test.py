@@ -355,7 +355,7 @@ def splash_moves(guest, splash_pred=Frame.shows_splash):
                 return True
             verdict = False
         previous = seed
-        time.sleep(0.25 * guest.slowdown)
+        time.sleep(min(0.5, 0.25 * guest.slowdown))
     reason = "the splash ended" if verdict is None else "the seed did not change"
     print(f"motion check: {reason} after {taken} splash screenshot(s)", file=sys.stderr)
     return verdict
