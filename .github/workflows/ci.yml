@@ -44,6 +44,7 @@ jobs:
             config/includes.chroot/usr/lib/spheradianos/boot-timing \
             config/includes.chroot/etc/initramfs-tools/hooks/* \
             config/includes.chroot/etc/initramfs-tools/scripts/init-top/* \
+            config/includes.chroot/etc/initramfs-tools/scripts/init-bottom/* \
             config/includes.chroot/etc/profile.d/*.sh
           for hook in config/hooks/live/*.chroot; do
             if [ -f "$hook" ]; then
