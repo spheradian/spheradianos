@@ -1,6 +1,6 @@
 [Plymouth Theme]
-Name=spheradian-still
-Description=SpheradianOS boot splash, reduced motion: one still frame.
+Name=Spheradian Still
+Description=Spheradian reduced-motion volumetric sapphire orb (WCAG 2.3.3)
 ModuleName=script
 
 [script]

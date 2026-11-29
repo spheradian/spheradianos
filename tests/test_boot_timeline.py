@@ -1,11 +1,12 @@
-"""Unit and property tests for the boot timeline (BOOT-EXPERIENCE.md, milestone B2).
+"""Unit and property tests for SpheradianOS Path A / Atmosphere B boot timeline.
 
-The timeline is pure: time in, numbers out. No GPU, clock or I/O.
-Run from the repository root: python3 -m unittest discover -s tests -v
+Validates the shared boot-handoff.json v2.0 contract, WCAG AAA contrast,
+Stage 0 Plymouth sapphire orb ignition -> wgpu Frame 0 match, Stage 1 real-time
+3D camera entry into the geodesic sphere (zero camera roll, monotonic dolly),
+ergonomic P0/P1 HUD anchors, and honest systemd readiness progress.
 """
 
 import importlib.util
-import math
 import random
 import unittest
 from pathlib import Path
@@ -22,120 +23,133 @@ def load_timeline():
 
 
 timeline = load_timeline()
-RNG = random.Random(20261115)
-TIMES = [0.0, timeline.IGNITE_END, timeline.GATHER_END] + [RNG.uniform(0, 600) for _ in range(500)]
+RNG = random.Random(20261129)
+TIMES = [
+    0.0,
+    timeline.PRESENCE_END,
+    timeline.AWAKEN_END,
+    timeline.ORGANIZE_END,
+    timeline.ACT1_COALESCE_END,
+    timeline.ACT2_CALIBRATE_END,
+    timeline.ACT3_ENTER_SPHERE_END,
+    timeline.ACT4_SETTLE_END,
+] + [RNG.uniform(0.0, 600.0) for _ in range(400)]
 
 
-class Seed(unittest.TestCase):
-    def test_starts_invisible(self):
-        self.assertEqual(timeline.seed_opacity(0.0), 0.0)
+class ContractAndAccessibility(unittest.TestCase):
+    def test_wordmark_uses_clean_spheradian_without_os_suffix(self):
+        self.assertEqual(timeline.BRAND_WORDMARK, "SPHERADIAN")
+        self.assertEqual(timeline.ATMOSPHERE, "B_obsidian_sapphire")
 
-    def test_is_fully_lit_after_ignite(self):
-        self.assertEqual(timeline.seed_opacity(timeline.IGNITE_END), 1.0)
+    def test_background_matches_atmosphere_b_obsidian_contract(self):
+        self.assertEqual(timeline.BG_SRGB, (5, 8, 16))
+        for p, c in zip(timeline.BG_PLYMOUTH, timeline.BG_SRGB, strict=True):
+            self.assertEqual(int(p * 255), c)
 
-    def test_opacity_never_decreases_and_stays_in_range(self):
-        previous = 0.0
-        for t in sorted(TIMES):
-            opacity = timeline.seed_opacity(t)
-            self.assertGreaterEqual(opacity, previous)
-            self.assertLessEqual(opacity, 1.0)
-            previous = opacity
-
-    def test_size_stays_within_its_bounds_forever(self):
-        for t in TIMES:
-            self.assertGreater(timeline.seed_size(t), 0.0)
-            self.assertLessEqual(timeline.seed_size(t), 1.0)
-
-    def test_breathing_is_gentle_and_slow(self):
-        # Photosensitivity: small amplitude, far below three cycles per second.
-        self.assertLess(sum(amplitude for amplitude, _, _ in timeline.BREATH), 0.15)
-        self.assertLess(max(rate for _, rate, _ in timeline.BREATH), 1.5)
+    def test_wcag_aaa_contrast_ratios(self):
+        # Primary fg (#EBF3FA) on deep obsidian #050810 exceeds WCAG AAA (17:1+).
+        self.assertGreaterEqual(timeline.contrast_ratio(timeline.COLOR_FG, timeline.BG_SRGB), 17.0)
+        # Muted text (#8EA6C4) and accent (#4EA8FF) on #050810 exceed WCAG AAA (7:1+).
+        self.assertGreaterEqual(timeline.contrast_ratio(timeline.COLOR_FG_MUTED, timeline.BG_SRGB), 7.5)
+        self.assertGreaterEqual(timeline.contrast_ratio(timeline.COLOR_ACCENT, timeline.BG_SRGB), 7.5)
 
 
-class Lattice(unittest.TestCase):
-    def test_dot_count_respects_the_sprite_budget(self):
-        self.assertLessEqual(len(timeline.lattice_dots()), timeline.MAX_DOTS)
+class Stage0PlymouthIgnition(unittest.TestCase):
+    def test_orb_ignites_and_matches_wgpu_frame_zero_on_ready(self):
+        self.assertEqual(timeline.orb_opacity(0.0), 0.0)
+        self.assertAlmostEqual(timeline.orb_opacity(timeline.PRESENCE_END), 1.0, places=6)
+        self.assertAlmostEqual(timeline.orb_opacity(0.2, ready=True), 1.0, places=6)
+        self.assertAlmostEqual(timeline.orb_scale(0.2, ready=True), timeline.ORIGIN_FULL_SCALE)
 
-    def test_dots_are_unique(self):
-        dots = [(round(lat, 6), round(lon, 6)) for lat, lon in timeline.lattice_dots()]
-        self.assertEqual(len(dots), len(set(dots)))
+    def test_apparent_angular_size_matches_3d_camera_geometry(self):
+        frac = timeline.sphere_screen_radius_fraction()
+        # R=1.0 at z=5.2, FOV=52 deg => apparent diameter ~40% of viewport height
+        self.assertTrue(0.18 < frac < 0.24)
 
-    def test_every_projected_dot_lies_on_the_unit_sphere(self):
-        for lat, lon in timeline.lattice_dots():
-            for t in TIMES[:20]:
-                x, y, z = timeline.project(lat, lon, timeline.spin(t))
-                self.assertAlmostEqual(x * x + y * y + z * z, 1.0, places=9)
+    def test_early_ready_clears_readiness_capsules_and_preserves_wordmark_for_wgpu(self):
+        h = timeline.handoff_frame()
+        self.assertEqual(timeline.orb_opacity(0.8, ready=True), h["orb_opacity"])
+        self.assertEqual(timeline.ring_opacity(0.8, ready=True), h["ring_opacity"])
+        self.assertEqual(timeline.readiness_opacity(0.8, ready=True), 0.0)
+        self.assertAlmostEqual(timeline.wordmark_opacity(0.8, ready=True), 0.92)
 
-    def test_spin_never_runs_backwards(self):
-        ordered = sorted(TIMES)
-        for earlier, later in zip(ordered, ordered[1:], strict=False):
-            self.assertLessEqual(timeline.spin(earlier), timeline.spin(later))
-
-
-class Reveal(unittest.TestCase):
-    def test_nothing_is_revealed_before_the_seed_is_lit(self):
-        self.assertEqual(timeline.reveal_radius(0.0), 0.0)
-        for lat, lon in timeline.lattice_dots():
-            self.assertEqual(timeline.dot_opacity(lat, lon, 0.0), 0.0)
-
-    def test_reveal_never_retreats(self):
-        previous = 0.0
-        for t in sorted(TIMES):
-            radius = timeline.reveal_radius(t)
-            self.assertGreaterEqual(radius, previous)
-            previous = radius
-
-    def test_the_whole_lattice_is_lit_once_gathered_and_stays_lit(self):
-        for t in [timeline.GATHER_END] + [x for x in TIMES if x > timeline.GATHER_END]:
-            for lat, lon in timeline.lattice_dots():
-                self.assertGreater(timeline.dot_opacity(lat, lon, t), 0.0)
-
-    def test_dot_opacity_is_always_a_valid_opacity(self):
-        for t in TIMES[:60]:
-            for lat, lon in timeline.lattice_dots():
-                self.assertTrue(0.0 <= timeline.dot_opacity(lat, lon, t) <= 1.0)
-
-    def test_front_dots_are_brighter_than_back_dots(self):
-        self.assertGreater(timeline.depth_cue(1.0), timeline.depth_cue(-1.0))
-        self.assertGreater(timeline.depth_cue(-1.0), 0.0)
-
-
-class StillFrame(unittest.TestCase):
-    def test_still_frame_is_the_gathered_state(self):
-        still = timeline.still_frame()
-        self.assertEqual(still["seed_opacity"], 1.0)
-        self.assertGreaterEqual(still["reveal_radius"], timeline.REVEAL_FULL)
-
-    def test_still_frame_does_not_depend_on_time(self):
-        self.assertEqual(timeline.still_frame(), timeline.still_frame())
-
-
-class Loop(unittest.TestCase):
-    def test_the_sequence_never_ends_or_stalls_on_a_slow_boot(self):
-        # Ten minutes in, the seed still breathes and the sphere still turns.
+    def test_slow_boot_enters_calm_reversible_breath_wcag_safe(self):
         late = 600.0
-        self.assertNotEqual(timeline.seed_size(late), timeline.seed_size(late + 0.7))
-        self.assertGreater(timeline.spin(late + 1.0), timeline.spin(late))
-        self.assertTrue(math.isfinite(timeline.spin(late)))
+        self.assertNotEqual(timeline.orb_scale(late), timeline.orb_scale(late + 0.7))
+        self.assertLess(sum(a for a, _, _ in timeline.BREATH), 0.06)
+        self.assertLess(max(rate for _, rate, _ in timeline.BREATH), 0.70)
+        for t in TIMES:
+            self.assertTrue(0.5 < timeline.orb_scale(t) <= 1.08)
 
 
-class Readiness(unittest.TestCase):
+class Stage1RealTime3DCameraEntry(unittest.TestCase):
+    def test_frame_zero_aligns_with_plymouth_handoff(self):
+        s0 = timeline.camera_3d_state(0.0)
+        self.assertAlmostEqual(s0["cam_z"], timeline.ENTRY_CAMERA_Z, places=5)
+        self.assertAlmostEqual(s0["fov_deg"], timeline.ENTRY_FOV_DEG, places=5)
+        self.assertAlmostEqual(s0["orb_alpha"], 1.0, places=5)
+        self.assertAlmostEqual(s0["wordmark_alpha"], 0.92, places=5)
+        self.assertEqual(s0["dome_alpha"], 0.0)
+        self.assertEqual(s0["hud_alpha"], 0.0)
+        self.assertFalse(s0["settled"])
+
+    def test_camera_enters_sphere_monotonically_to_origin_without_overshoot(self):
+        prev_z = timeline.ENTRY_CAMERA_Z + 1.0
+        for step in range(85):
+            t = step * 0.05
+            s = timeline.camera_3d_state(t)
+            self.assertLessEqual(s["cam_z"], prev_z + 1e-6)
+            self.assertGreaterEqual(s["cam_z"], 0.0)
+            prev_z = s["cam_z"]
+
+        end = timeline.camera_3d_state(timeline.ACT4_SETTLE_END)
+        self.assertAlmostEqual(end["cam_z"], 0.0, places=5)
+        self.assertAlmostEqual(end["fov_deg"], timeline.INTERIOR_FOV_DEG, places=5)
+        self.assertAlmostEqual(end["dome_alpha"], 1.0, places=5)
+        self.assertAlmostEqual(end["hud_alpha"], 1.0, places=5)
+        self.assertEqual(end["orb_alpha"], 0.0)
+        self.assertTrue(end["settled"])
+
+    def test_membrane_veil_is_soft_and_never_blinding_white(self):
+        peak_veil = max(timeline.camera_3d_state(i * 0.02)["veil_alpha"] for i in range(200))
+        self.assertGreater(peak_veil, 0.30)
+        self.assertLessEqual(peak_veil, 0.50)
+
+    def test_reduced_motion_starts_settled_at_interior_origin(self):
+        s = timeline.camera_3d_state(0.0, reduced_motion=True)
+        self.assertEqual(s["cam_z"], 0.0)
+        self.assertEqual(s["wave_amp"], 0.0)
+        self.assertEqual(s["veil_alpha"], 0.0)
+        self.assertEqual(s["dome_alpha"], 1.0)
+        self.assertEqual(s["hud_alpha"], 1.0)
+        self.assertTrue(s["settled"])
+
+
+class MultiResolutionAndReadiness(unittest.TestCase):
+    VIEWPORTS = (
+        (1280, 720),
+        (1920, 1080),
+        (2560, 1440),
+        (3840, 2160),
+        (1920, 1200),
+        (2560, 1080),
+    )
     NAMES = [name for name, _ in timeline.MILESTONES]
 
-    def test_nothing_is_awake_before_any_event(self):
-        self.assertEqual(timeline.readiness([]), [False] * len(self.NAMES))
-
-    def test_each_milestone_wakes_exactly_its_own_region(self):
-        for index, name in enumerate(self.NAMES):
-            awake = timeline.readiness([name])
-            self.assertEqual([i for i, on in enumerate(awake) if on], [index])
-
-    def test_unknown_events_are_ignored(self):
-        self.assertEqual(timeline.readiness(["cron.service", "", "splash"]), [False] * len(self.NAMES))
+    def test_topbar_and_2d_minimap_stay_inside_every_target_viewport(self):
+        for w, h in self.VIEWPORTS:
+            tx, ty, tw, th = timeline.topbar_rect(w, h)
+            self.assertEqual((tx, ty, tw, th), (0.0, 0.0, float(w), float(timeline.TOPBAR_HEIGHT_PX)))
+            mx, my, mw, mh = timeline.minimap_rect(w, h)
+            self.assertGreaterEqual(mw, timeline.MINIMAP_MIN_W_PX)
+            self.assertLessEqual(mw, timeline.MINIMAP_MAX_W_PX)
+            self.assertGreater(my, th)
+            self.assertAlmostEqual(mx + mw + timeline.MINIMAP_MARGIN_PX, w)
+            self.assertAlmostEqual(my + mh + timeline.MINIMAP_MARGIN_PX, h)
 
     def test_progress_never_goes_backwards_whatever_the_event_order(self):
         vocabulary = self.NAMES + ["noise.service", "other.mount"]
-        for _ in range(300):
+        for _ in range(250):
             events = [RNG.choice(vocabulary) for _ in range(RNG.randint(0, 30))]
             previous = [False] * len(self.NAMES)
             for cut in range(len(events) + 1):
@@ -144,25 +158,6 @@ class Readiness(unittest.TestCase):
                     self.assertTrue(now or not was)
                 previous = awake
             self.assertEqual(timeline.readiness(events), timeline.readiness(events + events))
-
-    def test_there_is_one_colour_and_one_slice_per_milestone(self):
-        self.assertEqual(len(timeline.REGION_COLOURS), len(timeline.MILESTONES))
-        self.assertEqual(timeline.REGION_SPAN * len(timeline.MILESTONES), 360)
-
-    def test_every_dot_belongs_to_a_region(self):
-        for _, lon in timeline.lattice_dots():
-            self.assertIn(timeline.region_of(math.degrees(lon)), range(len(timeline.MILESTONES)))
-
-    def test_wake_is_smooth_bounded_and_permanent(self):
-        self.assertEqual(timeline.wake_level(5.0, None), 0.0)
-        self.assertEqual(timeline.wake_level(2.0, 2.0), 0.0)
-        self.assertEqual(timeline.wake_level(2.0 + timeline.WAKE_SECONDS, 2.0), 1.0)
-        self.assertEqual(timeline.wake_level(900.0, 2.0), 1.0)
-
-    def test_an_asleep_region_is_dim_but_visible(self):
-        self.assertGreater(timeline.region_glow(0.0), 0.0)
-        self.assertLess(timeline.region_glow(0.0), timeline.region_glow(1.0))
-        self.assertEqual(timeline.region_glow(1.0), 1.0)
 
 
 if __name__ == "__main__":

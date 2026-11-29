@@ -38,6 +38,8 @@ jobs:
             auto/clean \
             scripts/*.sh \
             config/includes.chroot/usr/lib/spheradianos/spheradian-session \
+            config/includes.chroot/usr/lib/spheradianos/plymouth-handoff \
+            config/includes.chroot/usr/lib/spheradianos/spheradian-handoff-launch \
             config/includes.chroot/usr/lib/spheradianos/spheradian-boot-audio \
             config/includes.chroot/usr/lib/spheradianos/test-journal \
             config/includes.chroot/usr/lib/spheradianos/boot-watch \
@@ -64,9 +66,56 @@ jobs:
         with:
           args: format --check
 
-      - name: Build procedural boot audio synth (safe Rust, locked)
+      - name: Build and check Rust boot components (safe Rust, locked)
         run: |
+          cargo clippy --manifest-path src/audio-synth/Cargo.toml --all-targets --locked -- -D warnings
           cargo build --manifest-path src/audio-synth/Cargo.toml --release --locked
+          cargo clippy --manifest-path src/boot-3d/Cargo.toml --all-targets --locked -- -D warnings
+          cargo test --manifest-path src/boot-3d/Cargo.toml --locked
+          cargo build --manifest-path src/boot-3d/Cargo.toml --release --locked
+          cargo clippy --manifest-path src/continuum-bridge/Cargo.toml --all-targets --locked -- -D warnings
+          cargo build --manifest-path src/continuum-bridge/Cargo.toml --release --locked
+
+      - name: Verify Rust dependency sources and OSS licenses
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys
+          allowed = {
+              "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC",
+              "MPL-2.0", "Zlib", "BSL-1.0", "Unicode-3.0", "Unicode-DFS-2016",
+              "CC0-1.0", "Unlicense", "NCSA",
+          }
+          for manifest in (
+              "src/audio-synth/Cargo.toml",
+              "src/boot-3d/Cargo.toml",
+              "src/continuum-bridge/Cargo.toml",
+          ):
+              meta = json.loads(
+                  subprocess.check_output(
+                      ["cargo", "metadata", "--manifest-path", manifest, "--locked", "--format-version", "1"],
+                      text=True,
+                  )
+              )
+              for pkg in meta["packages"]:
+                  src = pkg.get("source")
+                  if src is None:
+                      continue
+                  if src != "registry+https://github.com/rust-lang/crates.io-index":
+                      sys.exit(f"Disallowed crate source for {pkg['name']}: {src}")
+                  lic = pkg.get("license") or ""
+                  ok = any(
+                      all(
+                          term.strip("() ") in allowed
+                          for term in branch.replace("/", " AND ").split(" AND ")
+                          if term.strip()
+                      )
+                      for branch in lic.split(" OR ")
+                      if branch.strip()
+                  )
+                  if not ok:
+                      sys.exit(f"Disallowed or missing license for {pkg['name']}: {lic!r}")
+          print("All locked Rust dependencies verified (crates.io + OSS licenses).")
+          PY
 
       - name: Run Python unit and config tests
         run: |

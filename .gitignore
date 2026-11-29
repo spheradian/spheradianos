@@ -31,8 +31,13 @@ __pycache__/
 /config/includes.chroot/usr/bin/spheradian
 # staged brush shell binary built by scripts/build-brush.sh
 /config/includes.chroot/usr/bin/brush
-# staged procedural audio synth built by scripts/build-audio-synth.sh
-/config/includes.chroot/usr/lib/spheradianos/spheradian-audio-synth
-/src/audio-synth/spheradian-audio-synth
 /src/audio-synth/target/
+/src/audio-synth/spheradian-audio-synth
+/config/includes.chroot/usr/lib/spheradianos/spheradian-audio-synth
+# staged boot-3d and continuum-bridge binaries built from source
+/config/includes.chroot/usr/lib/spheradianos/spheradian-boot-3d
+/config/includes.chroot/usr/lib/spheradianos/spheradian-continuum-bridge
+/src/boot-3d/target/
+/src/continuum-bridge/spheradian-continuum-bridge
+/src/continuum-bridge/target/
 /boot-failures/

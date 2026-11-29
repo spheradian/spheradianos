@@ -1,0 +1,116 @@
+#!/bin/sh
+# Flicker-free Plymouth-to-SpheradianDE handoff helper.
+#
+# Modes:
+#   prepare : Signal the Spheradian Continuum theme that the desktop is ready
+#             and release DRM master while keeping /dev/dri/card0 open
+#             (`plymouth deactivate`), so Linux DRM never fires drm_lastclose()
+#             or restores fbcon/tty1 before the Wayland compositor takes over.
+#   finish  : Wait for the Wayland compositor socket (proving DRM is held by
+#             cage/SpheradianDE), then exit plymouthd with
+#             `plymouth quit --retain-splash`.
+#   cleanup : Fail-safe called on session exit/failure: if plymouthd is still
+#             alive, quit WITHOUT retaining the splash so diagnostics are visible.
+set -eu
+
+session_user="spheradian"
+session_uid="$(id -u "$session_user" 2>/dev/null || echo 1000)"
+if [ "$(id -u)" -eq 0 ]; then
+	# Root execution in systemd ignores caller environment overrides (CWE-73/CWE-426).
+	PATH="/usr/sbin:/usr/bin:/sbin:/bin"
+	export PATH
+	plymouth="/usr/bin/plymouth"
+	[ -x "$plymouth" ] || plymouth="plymouth"
+	state_dir="/run/spheradianos"
+	status_token="spheradian-ready"
+	settle_sleep="0.08"
+	wayland_socket="/run/user/${session_uid}/wayland-0"
+	finish_wait_steps="200"
+	finish_grace="0.15"
+else
+	plymouth="${SPHERADIAN_PLYMOUTH:-plymouth}"
+	state_dir="${SPHERADIAN_HANDOFF_DIR:-/run/spheradianos}"
+	status_token="${SPHERADIAN_HANDOFF_STATUS:-spheradian-ready}"
+	settle_sleep="${SPHERADIAN_HANDOFF_SETTLE:-0.08}"
+	wayland_socket="${SPHERADIAN_HANDOFF_SOCKET:-/run/user/${session_uid}/wayland-0}"
+	finish_wait_steps="${SPHERADIAN_HANDOFF_WAIT_STEPS:-60}"
+	finish_grace="${SPHERADIAN_HANDOFF_FINISH_GRACE:-0.15}"
+fi
+
+uptime_now() {
+	cut -d' ' -f1 /proc/uptime 2>/dev/null || echo "0"
+}
+
+case "${1:-}" in
+prepare)
+	# No-op in verbose/text mode (plymouth.enable=0 or splash omitted).
+	if ! "$plymouth" --ping >/dev/null 2>&1; then
+		exit 0
+	fi
+	t_start="$(uptime_now)"
+	"$plymouth" update --status="$status_token" >/dev/null 2>&1 || true
+	# Allow ~2 refresh ticks at 25 Hz so the final Continuum handoff frame scans out.
+	if [ "$settle_sleep" != "0" ]; then
+		sleep "$settle_sleep" 2>/dev/null || true
+	fi
+	"$plymouth" deactivate >/dev/null 2>&1 || true
+	t_end="$(uptime_now)"
+	mkdir -p "$state_dir" 2>/dev/null || true
+	printf 'prepare_start=%s prepare_end=%s status=%s deactivated=1\n' \
+		"$t_start" "$t_end" "$status_token" \
+		>"$state_dir/handoff-ready" 2>/dev/null || true
+	logger -t spheradian-handoff \
+		"handoff prepare_start=$t_start prepare_end=$t_end status=$status_token deactivated=yes" \
+		2>/dev/null || true
+	;;
+finish)
+	if ! "$plymouth" --ping >/dev/null 2>&1; then
+		exit 0
+	fi
+	seen_wayland=0
+	if [ "$finish_wait_steps" -le 0 ]; then
+		seen_wayland=1
+	else
+		i=0
+		while [ "$i" -lt "$finish_wait_steps" ]; do
+			if [ -S "$wayland_socket" ]; then
+				seen_wayland=1
+				break
+			fi
+			sleep 0.05 2>/dev/null || true
+			i=$((i + 1))
+		done
+	fi
+	if [ "$seen_wayland" -eq 0 ]; then
+		if ! "$plymouth" quit >/dev/null 2>&1; then
+			logger -t spheradian-handoff "warning: plymouth quit failed after socket timeout ($wayland_socket)" 2>/dev/null || true
+		else
+			logger -t spheradian-handoff "warning: $wayland_socket missing; quit plymouth without retain-splash" 2>/dev/null || true
+		fi
+		exit 0
+	fi
+	if [ "$finish_grace" != "0" ]; then
+		sleep "$finish_grace" 2>/dev/null || true
+	fi
+	if ! "$plymouth" quit --retain-splash >/dev/null 2>&1; then
+		logger -t spheradian-handoff "warning: plymouth quit --retain-splash failed" 2>/dev/null || true
+	fi
+	t_quit="$(uptime_now)"
+	mkdir -p "$state_dir" 2>/dev/null || true
+	printf 'quit_retain=%s socket=%s\n' "$t_quit" "$wayland_socket" \
+		>>"$state_dir/handoff-ready" 2>/dev/null || true
+	logger -t spheradian-handoff \
+		"handoff quit_retain=$t_quit socket=$wayland_socket retain-splash=yes" \
+		2>/dev/null || true
+	;;
+cleanup)
+	if "$plymouth" --ping >/dev/null 2>&1; then
+		"$plymouth" quit >/dev/null 2>&1 || true
+		logger -t spheradian-handoff "handoff cleanup forced plymouth quit" 2>/dev/null || true
+	fi
+	;;
+*)
+	echo "usage: $0 prepare|finish|cleanup" >&2
+	exit 2
+	;;
+esac

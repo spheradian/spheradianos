@@ -258,8 +258,8 @@ impl BellVoice {
     }
 
     fn renorm(&mut self) {
-        for p in 0..4 {
-            self.partials[p].renorm();
+        for partial in &mut self.partials {
+            partial.renorm();
         }
         self.fm.renorm();
     }
@@ -537,8 +537,8 @@ fn main() -> ExitCode {
         };
         st.bells[idx].init(*note, jitter, variant);
     }
-    for idx in 0..6 {
-        st.chord[idx].init(idx, variant);
+    for (idx, cv) in st.chord.iter_mut().enumerate() {
+        cv.init(idx, variant);
     }
 
     const PF: [f32; 3] = [146.83, 220.00, 293.66];

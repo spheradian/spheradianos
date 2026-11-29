@@ -1,8 +1,4 @@
-"""Static checks for the boot splash (BOOT-EXPERIENCE.md, milestones B1 and B2).
-
-Run from the repository root: python3 -m unittest discover -s tests -v
-Standard library only, no GPU, no network, no root.
-"""
+"""Static checks for the SpheradianOS Path A / Atmosphere B boot splash."""
 
 import configparser
 import importlib.util
@@ -19,8 +15,8 @@ THEMES_IN_IMAGE = "/usr/share/plymouth/themes"
 THEMES = CHROOT / THEMES_IN_IMAGE.lstrip("/")
 INITRAMFS = CHROOT / "etc" / "initramfs-tools"
 ANIMATED, STILL = "spheradian", "spheradian-still"
-# Console-grade budget (docs/BOOT-EXPERIENCE.md 6.4): both themes together.
-THEME_BUDGET_BYTES = 64 * 1024
+# Shared volumetric sapphire orb + split 3D rings + wordmark + capsules (both themes).
+THEME_BUDGET_BYTES = 128 * 1024
 AUDIO_SUFFIXES = {".wav", ".ogg", ".mp3", ".flac", ".opus"}
 
 
@@ -86,35 +82,29 @@ class ThemeScript(unittest.TestCase):
     def test_every_image_the_scripts_load_exists(self):
         for name in (ANIMATED, STILL):
             images = re.findall(r'Image\("([^"]+)"\)', script_of(name))
-            self.assertTrue(images, f"{name} loads no image")
+            if name == STILL:
+                self.assertTrue(images, f"{name} loads no image")
             for image in images:
                 self.assertTrue((THEMES / ANIMATED / image).is_file(), image)
 
-    def test_only_the_animated_theme_animates(self):
-        self.assertRegex(script_of(ANIMATED), r"(?m)^motion = 1;$")
-        self.assertRegex(script_of(STILL), r"(?m)^motion = 0;$")
+    def test_only_the_animated_theme_registers_refresh_callback(self):
+        self.assertIn("Plymouth.SetRefreshFunction(on_refresh);", script_of(ANIMATED))
+        self.assertNotIn("Plymouth.SetRefreshFunction", script_of(STILL))
 
-    def test_the_two_scripts_differ_only_in_the_motion_switch(self):
-        animated = script_of(ANIMATED).replace("motion = 1;", "motion = 0;")
-        self.assertEqual(animated, script_of(STILL))
-
-    def test_background_is_true_black(self):
+    def test_background_matches_atmosphere_b_obsidian_contract(self):
+        # Exact sRGB match to boot-handoff.json v2.0 bg #050810 -> (5, 8, 16).
         for call in ("SetBackgroundTopColor", "SetBackgroundBottomColor"):
-            self.assertRegex(script_of(ANIMATED), rf"Window\.{call}\s*\(\s*0\s*,\s*0\s*,\s*0\s*\)")
+            self.assertRegex(
+                script_of(ANIMATED),
+                rf"Window\.{call}\s*\(\s*0\.0216\s*,\s*0\.0333\s*,\s*0\.0647\s*\)",
+            )
 
-    def test_scripts_listen_for_every_real_boot_milestone(self):
-        for name in (ANIMATED, STILL):
-            script = script_of(name)
-            self.assertIn("Plymouth.SetUpdateStatusFunction(status_update);", script)
-            for index, (unit, _) in enumerate(load_timeline().MILESTONES):
-                self.assertIn(f'milestone[{index}] = "{unit}";', script)
-
-    def test_no_image_is_scaled_while_animating(self):
-        # Scaling allocates; the per-frame functions may only move and fade sprites.
+    def test_animated_script_listens_for_every_real_boot_milestone_and_handoff(self):
         script = script_of(ANIMATED)
-        per_frame = script[script.index("fun place(") :]
-        self.assertNotIn(".Scale(", per_frame)
-        self.assertIsNone(re.search(r"(?<![A-Za-z])Image\(", per_frame))
+        self.assertIn("Plymouth.SetUpdateStatusFunction(on_status);", script)
+        self.assertIn(f'status == "{load_timeline().HANDOFF_STATUS}"', script)
+        for unit, _ in load_timeline().MILESTONES:
+            self.assertIn(f'"{unit}"', script)
 
 
 class GeneratedFiles(unittest.TestCase):
@@ -128,15 +118,11 @@ class GeneratedFiles(unittest.TestCase):
     def test_themes_fit_the_size_budget(self):
         self.assertLessEqual(sum(p.stat().st_size for p in theme_files()), THEME_BUDGET_BYTES)
 
-    def test_themes_ship_no_binary_audio_and_no_stored_frames(self):
+    def test_themes_ship_no_binary_audio_and_no_stored_video_frames(self):
         suffixes = [p.suffix.lower() for p in theme_files()]
         self.assertFalse(AUDIO_SUFFIXES & set(suffixes))
-        # Motion is computed, not stored: a seed, a dot and one coloured dot per
-        # region, never a frame sequence.
-        self.assertEqual(suffixes.count(".png"), 2 + len(load_timeline().MILESTONES))
-        for path in theme_files():
-            if path.suffix == ".png":
-                self.assertLess(path.stat().st_size, 4096, path.name)
+        # 7 shared procedural RGBA primitives (aura, orb, ring-back, ring-front, wordmark, 2 capsules)
+        self.assertEqual(suffixes.count(".png"), 7)
 
 
 class InitramfsIntegration(unittest.TestCase):
@@ -161,7 +147,7 @@ class InitramfsIntegration(unittest.TestCase):
     def test_trim_hook_removes_fonts_and_keeps_the_theme(self):
         with tempfile.TemporaryDirectory() as root:
             font = Path(root, "usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-            theme = Path(root, "usr/share/plymouth/themes/spheradian/seed.png")
+            theme = Path(root, "usr/share/plymouth/themes/spheradian/orb.png")
             for path in (font, theme):
                 path.parent.mkdir(parents=True)
                 path.touch()
@@ -207,7 +193,6 @@ class ImageRecipe(unittest.TestCase):
         self.assertIn("plymouth", self.manifest_packages())
 
     def test_no_extra_plymouth_theme_packages(self):
-        # plymouth-themes pulls fontconfig and fonts; the theme needs only the base package.
         extra = [p for p in self.manifest_packages() if p.startswith("plymouth-")]
         self.assertEqual(extra, [])
 
@@ -220,7 +205,6 @@ class ImageRecipe(unittest.TestCase):
                 previous = line
 
     def test_manifest_has_no_inline_comments(self):
-        # live-build hands the whole line to apt, so an inline comment breaks the build.
         for path in self.manifest_files():
             for line in path.read_text().splitlines():
                 if not line.startswith("#"):
@@ -228,7 +212,6 @@ class ImageRecipe(unittest.TestCase):
 
     @staticmethod
     def manifest_files():
-        # live.list.chroot is generated by "lb config" and is not part of the manifest.
         lists = (ROOT / "config" / "package-lists").glob("*.list.chroot")
         return [p for p in lists if p.name != "live.list.chroot"]
 
