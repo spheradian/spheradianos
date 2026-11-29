@@ -16,13 +16,16 @@ set -eu
 session_user="spheradian"
 session_uid="$(id -u "$session_user" 2>/dev/null || echo 1000)"
 if [ "$(id -u)" -eq 0 ]; then
-	# Root execution in systemd ignores caller environment overrides (CWE-73).
-	plymouth="plymouth"
+	# Root execution in systemd ignores caller environment overrides (CWE-73/CWE-426).
+	PATH="/usr/sbin:/usr/bin:/sbin:/bin"
+	export PATH
+	plymouth="/usr/bin/plymouth"
+	[ -x "$plymouth" ] || plymouth="plymouth"
 	state_dir="/run/spheradianos"
 	status_token="spheradian-ready"
 	settle_sleep="0.08"
 	wayland_socket="/run/user/${session_uid}/wayland-0"
-	finish_wait_steps="60"
+	finish_wait_steps="200"
 	finish_grace="0.15"
 else
 	plymouth="${SPHERADIAN_PLYMOUTH:-plymouth}"

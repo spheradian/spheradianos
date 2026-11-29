@@ -85,11 +85,15 @@ fn create_unlinked_shm_file(byte_len: usize) -> std::io::Result<File> {
         .map(PathBuf::from)
         .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "XDG_RUNTIME_DIR unset"))?;
     let path = runtime.join(format!("spheradian-bridge-{}.shm", std::process::id()));
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create_new(true)
-        .open(&path)?;
+    let mut file = {
+        use std::os::unix::fs::OpenOptionsExt;
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&path)?
+    };
     let _ = fs::remove_file(&path);
 
     let mut chunk = [0u8; 4096];

@@ -88,7 +88,11 @@ fn open_player() -> Option<std::process::Child> {
 
 fn stream_to_player(reduced_motion: bool) -> Result<(), ()> {
     let mut child = open_player().ok_or(())?;
-    let mut stdin = child.stdin.take().ok_or(())?;
+    let Some(mut stdin) = child.stdin.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(());
+    };
 
     let total_secs = if reduced_motion { 1.8 } else { AUDIO_TOTAL_SECS };
     let total_frames = (total_secs * SR) as usize;
