@@ -29,6 +29,7 @@ report() {
 # Ends the splash first, so the explanation is visible.
 reveal() {
 	"$plymouth" quit || true
+	[ -c "$console" ] && printf '\033[2J\033[H' >"$console"
 	report "$@"
 }
 

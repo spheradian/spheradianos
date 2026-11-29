@@ -9,6 +9,12 @@ chmod 700 "$XDG_RUNTIME_DIR"
 
 export WLR_NO_HARDWARE_CURSORS=1
 
+# Trigger arrival audio once on graphical boot (spheradian-boot-audio.service is
+# gated to ConditionKernelCommandLine=spheradian.session=console so only one runs).
+if [ -x /usr/lib/spheradianos/spheradian-boot-audio ]; then
+	/usr/lib/spheradianos/spheradian-boot-audio >/dev/null 2>&1 &
+fi
+
 fallback=0
 if [ ! -x /usr/bin/spheradian ]; then
 	fallback=1
@@ -17,11 +23,18 @@ elif grep -qw 'spheradian\.fallback=1' /proc/cmdline 2>/dev/null; then
 fi
 
 if [ "$fallback" -eq 0 ]; then
+	set -- --spawn=foot
+	if grep -qw 'spheradian\.motion=reduced' /proc/cmdline 2>/dev/null; then
+		set -- "$@" --reduced-motion
+	fi
+	if grep -qw 'spheradian\.mode=planisphere' /proc/cmdline 2>/dev/null; then
+		set -- "$@" --mode=planisphere
+	fi
 	# These two lines bracket spheradian's output in the journal, so a fallback
 	# can be explained (scripts/boot-test.py prints what lies between them).
 	echo "spheradian-session: starting spheradian" >&2
 	status=0
-	cage -s -- /usr/bin/spheradian || status=$?
+	cage -s -- /usr/bin/spheradian "$@" || status=$?
 	if [ "$status" -eq 0 ]; then
 		exit 0
 	fi

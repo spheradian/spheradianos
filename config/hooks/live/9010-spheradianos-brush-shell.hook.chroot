@@ -1,0 +1,14 @@
+#!/bin/sh
+# Register brush in /etc/shells and set it as the default interactive user
+# shell while keeping /bin/bash intact for Debian maintainer scripts (ADR-017).
+set -eu
+
+if [ -x /usr/bin/brush ]; then
+	grep -qxF /usr/bin/brush /etc/shells || echo /usr/bin/brush >>/etc/shells
+	if [ -f /etc/default/useradd ]; then
+		sed -i 's|^SHELL=.*|SHELL=/usr/bin/brush|' /etc/default/useradd
+	fi
+	if [ -f /etc/adduser.conf ]; then
+		sed -i 's|^DSHELL=.*|DSHELL=/usr/bin/brush|' /etc/adduser.conf
+	fi
+fi

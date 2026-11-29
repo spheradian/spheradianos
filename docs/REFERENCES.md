@@ -59,4 +59,19 @@ This document records foundational operating-systems, graphics, and performance 
   - `xz` (LZMA2) produces the smallest compressed image, but decompression is CPU-bound and memory-heavy, creating a bottleneck on older CPUs during live boot and runtime app launches.
   - `zstd` decompresses roughly **5x–8x faster** than `xz` with lower decompression memory overhead and native multi-threading, typically cutting live-image boot times by **20%–35%** at a modest ~1%–10% size trade-off (depending on compression level).
 - **How SpheradianOS applies it:**
-  - Directly informs the M0/M1 evaluation of `--chroot-squashfs-compression-type` in `auto/config` (currently `xz`, proposed to evaluate/switch to `zstd` in ADR-004 for console-grade boot responsiveness).
+  - Directly informs the M0/M1 evaluation of `--chroot-squashfs-compression-type` in `auto/config` (currently `zstd` in `auto/config` per ADR-004 for console-grade boot responsiveness).
+
+---
+
+## 4. Strategic Synthesis & Shell Roadmap (`Bazzite` + `secureblue` + `Qubes OS` + `VanillaOS` + `brush`)
+
+SpheradianOS combines four reference models into one coherent desktop/OS posture:
+
+- **[Bazzite](https://bazzite.gg/):** Console-grade immediacy, low-latency Wayland session flow, and out-of-the-box hardware/GPU/audio readiness.
+- **[secureblue](https://secureblue.dev/):** Hardened, reduced-attack-surface Linux baseline (memory-safe userspace components, strict privilege boundaries, minimal setuid/legacy surface).
+- **[Qubes OS](https://www.qubes-os.org/):** Per-domain compartmentalization so compromise of one workload or browser context does not reach the rest of the user's system (Milestone **M5**, Issue `#13`).
+- **[VanillaOS](https://vanillaos.org/):** Modern Debian-based immutable/atomic root updates and continuously fresh kernel/graphics/audio stacks (Debian `sid` rolling base + nightly CI builds, evaluating atomic updates in **M4**).
+
+### `brush` Replacing `bash`
+- **Short-term (`M1/M2`):** Stage `reubeno/brush` (`/usr/bin/brush`) as the default interactive user shell via `scripts/build-brush.sh` and `9010-spheradianos-brush-shell.hook.chroot`, while keeping `/bin/bash` intact for Debian `dpkg` maintainer scripts.
+- **Long-term (`M3+`):** Integrate `brush` crates into the Spheradian command layer (`ADR-017`).

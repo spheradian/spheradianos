@@ -26,21 +26,35 @@ audit_packages = load_audit_packages()
 
 
 class DistroConfigTests(unittest.TestCase):
-    def test_auto_config_enforces_minimal_debian_trixie(self) -> None:
+    def test_auto_config_enforces_minimal_debian_sid(self) -> None:
         auto_config = (REPO_ROOT / "auto" / "config").read_text(encoding="utf-8")
-        self.assertIn("--distribution trixie", auto_config)
+        self.assertIn("--distribution sid", auto_config)
         self.assertIn("--architectures amd64", auto_config)
         self.assertIn("--variant=minbase", auto_config)
         self.assertIn("--apt-recommends false", auto_config)
         self.assertIn("--apt-indices false", auto_config)
-        self.assertIn("--updates true", auto_config)
-        self.assertIn("--security true", auto_config)
+        self.assertIn("--updates false", auto_config)
+        self.assertIn("--security false", auto_config)
+        self.assertIn("--backports false", auto_config)
         self.assertIn("--debian-installer none", auto_config)
         self.assertIn("--firmware-binary false", auto_config)
         self.assertIn("--firmware-chroot false", auto_config)
         self.assertIn("--chroot-squashfs-compression-type zstd", auto_config)
         self.assertIn("username=spheradian", auto_config)
         self.assertNotIn("username=root", auto_config)
+
+        # Plymouth remains pinned to trixie until sid 26.134.222-1 initramfs issue (#45) resolves.
+        pin_file = (
+            REPO_ROOT
+            / "config"
+            / "includes.chroot"
+            / "etc"
+            / "apt"
+            / "preferences.d"
+            / "90-plymouth-trixie.pref"
+        )
+        self.assertTrue(pin_file.is_file())
+        self.assertIn("Pin: release n=trixie", pin_file.read_text(encoding="utf-8"))
 
     def test_console_grade_fluidity_config_exists(self) -> None:
         zram_cfg = (
@@ -105,7 +119,10 @@ class DistroConfigTests(unittest.TestCase):
         launcher = (
             REPO_ROOT / "config" / "includes.chroot" / "usr" / "lib" / "spheradianos" / "spheradian-session"
         ).read_text(encoding="utf-8")
-        self.assertIn("cage -s -- /usr/bin/spheradian", launcher)
+        self.assertIn('cage -s -- /usr/bin/spheradian "$@"', launcher)
+        self.assertIn("--spawn=foot", launcher)
+        self.assertIn("--reduced-motion", launcher)
+        self.assertIn("--mode=planisphere", launcher)
         self.assertIn("exec cage -s -- /usr/bin/foot", launcher)
         # scripts/boot-test.py cuts spheradian's output out of the journal between these.
         self.assertIn("spheradian-session: starting spheradian", launcher)
@@ -333,6 +350,7 @@ class DistroConfigTests(unittest.TestCase):
                 "indi-dsi\t0.4",
                 "libindidriver1:amd64\t1.9.9",
                 "xwayland\t2:24.1",
+                "xserver-xorg-core\t2:21.1",
                 "openssh-server\t1:9.9",
                 "popularity-contest\t1.76",
                 "proxychains4\t4.17",
@@ -372,9 +390,10 @@ class DistroConfigTests(unittest.TestCase):
                 "sddm",
                 "xdm",
                 "xfce4",
+                "xserver-xorg-core",
                 "xwayland",
             ]
-            self.assertEqual(audit_packages.audit_manifest_file(tainted), (20, expected))
+            self.assertEqual(audit_packages.audit_manifest_file(tainted), (21, expected))
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
                 self.assertEqual(audit_packages.main([str(tainted)]), 1)

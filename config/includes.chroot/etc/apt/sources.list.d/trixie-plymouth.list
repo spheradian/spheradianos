@@ -1,0 +1,4 @@
+# Temporary Debian trixie repository solely for pinning plymouth away from the
+# crashing sid 26.134.222-1 snapshot (Issue #45, ADR-018). Removed by
+# 0005-plymouth-trixie.hook.chroot after downgrade so the image stays single-suite.
+deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian/ trixie main

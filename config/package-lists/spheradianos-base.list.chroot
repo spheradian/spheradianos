@@ -68,3 +68,15 @@ foot
 
 # free Linux kernel firmware explicitly tracked instead of live-build auto-scraping (ADR-007)
 firmware-linux-free
+
+# low-latency userspace audio server for session and procedural boot audio (ADR-005)
+pipewire
+
+# PipeWire session and policy manager for automatic audio sink routing (ADR-005)
+wireplumber
+
+# pw-play CLI client used by spheradian-boot-audio to stream procedural PCM (ADR-005)
+pipewire-bin
+
+# aplay fallback for early-session ALSA output when PipeWire is still starting (ADR-005)
+alsa-utils

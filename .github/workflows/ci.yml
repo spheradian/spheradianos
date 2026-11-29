@@ -38,11 +38,13 @@ jobs:
             auto/clean \
             scripts/*.sh \
             config/includes.chroot/usr/lib/spheradianos/spheradian-session \
+            config/includes.chroot/usr/lib/spheradianos/spheradian-boot-audio \
             config/includes.chroot/usr/lib/spheradianos/test-journal \
             config/includes.chroot/usr/lib/spheradianos/boot-watch \
             config/includes.chroot/usr/lib/spheradianos/boot-timing \
             config/includes.chroot/etc/initramfs-tools/hooks/* \
             config/includes.chroot/etc/initramfs-tools/scripts/init-top/* \
+            config/includes.chroot/etc/initramfs-tools/scripts/init-bottom/* \
             config/includes.chroot/etc/profile.d/*.sh
           for hook in config/hooks/live/*.chroot; do
             if [ -f "$hook" ]; then
@@ -61,6 +63,10 @@ jobs:
         uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
         with:
           args: format --check
+
+      - name: Build procedural boot audio synth (safe Rust, locked)
+        run: |
+          cargo build --manifest-path src/audio-synth/Cargo.toml --release --locked
 
       - name: Run Python unit and config tests
         run: |
