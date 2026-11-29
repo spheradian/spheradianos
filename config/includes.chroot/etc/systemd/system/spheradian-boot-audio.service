@@ -1,0 +1,19 @@
+[Unit]
+Description=SpheradianOS Procedural Boot Audio (B5, non-blocking)
+After=systemd-user-sessions.service plymouth-quit-wait.service
+ConditionKernelCommandLine=spheradian.session=console
+ConditionKernelCommandLine=!spheradian.audio=off
+ConditionKernelCommandLine=!spheradian.splash=off
+
+[Service]
+Type=simple
+User=spheradian
+Group=spheradian
+SupplementaryGroups=audio
+RuntimeDirectory=spheradian-boot-audio
+RuntimeDirectoryPreserve=yes
+ExecStart=/usr/lib/spheradianos/spheradian-boot-audio
+TimeoutStopSec=3
+
+[Install]
+WantedBy=multi-user.target

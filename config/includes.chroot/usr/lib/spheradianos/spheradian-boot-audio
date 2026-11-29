@@ -1,0 +1,67 @@
+#!/bin/sh
+# Stream procedural boot arrival audio without blocking the graphical session (ADR-005).
+set -eu
+
+if grep -qwE 'spheradian\.(audio|splash)=off' /proc/cmdline 2>/dev/null; then
+	exit 0
+fi
+
+# Zero-delay exit-0 skip when no audio hardware is present (e.g. headless CI).
+if [ ! -r /proc/asound/cards ] || grep -q 'no soundcards' /proc/asound/cards 2>/dev/null; then
+	exit 0
+fi
+
+SYNTH="/usr/lib/spheradianos/spheradian-audio-synth"
+if [ ! -x "$SYNTH" ]; then
+	exit 0
+fi
+
+# Select boot sound variant (supports Easter eggs via spheradian.audio=<variant>).
+VARIANT="normal"
+CMDLINE=$(cat /proc/cmdline 2>/dev/null || true)
+for tok in $CMDLINE; do
+	case "$tok" in
+	spheradian.audio=playful | spheradian.audio=dojo | spheradian.audio=retro | spheradian.audio=console | spheradian.audio=normal)
+		VARIANT=${tok#spheradian.audio=}
+		;;
+	spheradian.session=console | spheradian.motion=reduced)
+		[ "$VARIANT" = "normal" ] && VARIANT="console"
+		;;
+	esac
+done
+
+# Use a per-boot signature when available so no two boots sound identical.
+SIG="2026"
+if [ -r /proc/sys/kernel/random/boot_id ]; then
+	SIG=$(tr -cd '0-9' </proc/sys/kernel/random/boot_id | cut -c1-8)
+	[ -n "$SIG" ] || SIG="2026"
+fi
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+PLAYER="none"
+
+# Prefer direct ALSA (aplay) for zero-delay boot playback before WirePlumber
+# finishes probing sinks; fall back to pw-play if PipeWire already holds ALSA.
+if command -v aplay >/dev/null 2>&1; then
+	PLAYER="aplay"
+	if ! "$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
+		aplay -q -f S16_LE -r 44100 -c 2 -t raw - >/dev/null 2>&1; then
+		if command -v pw-play >/dev/null 2>&1 && [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+			PLAYER="pw-play"
+			"$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
+				pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
+		fi
+	fi
+elif command -v pw-play >/dev/null 2>&1 && [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
+	PLAYER="pw-play"
+	"$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
+		pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
+fi
+
+if [ -d /run/spheradian-boot-audio ]; then
+	printf '%s variant=%s player=%s\n' "$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)" "$VARIANT" "$PLAYER" \
+		>/run/spheradian-boot-audio/audio-ready 2>/dev/null || true
+fi
+logger -t spheradian-boot-audio "audio-ready variant=$VARIANT player=$PLAYER" 2>/dev/null || true
+
+exit 0

@@ -4,14 +4,15 @@ set -e
 
 lb config noauto \
 	--mode debian \
-	--distribution trixie \
+	--distribution sid \
 	--architectures amd64 \
 	--archive-areas "main" \
 	--debootstrap-options "--variant=minbase" \
 	--apt-recommends false \
 	--apt-indices false \
-	--updates true \
-	--security true \
+	--updates false \
+	--security false \
+	--backports false \
 	--linux-flavours amd64 \
 	--binary-image iso-hybrid \
 	--bootloaders "grub-efi,syslinux" \

@@ -29,4 +29,7 @@ __pycache__/
 /chroot.packages.live
 # staged spheradian binary built by scripts/build-spheradian.sh
 /config/includes.chroot/usr/bin/spheradian
+# staged brush shell binary built by scripts/build-brush.sh
+/config/includes.chroot/usr/bin/brush
+/src/audio-synth/target/
 /boot-failures/

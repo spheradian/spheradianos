@@ -12,7 +12,8 @@ Asserts (docs/BOOT-EXPERIENCE.md, milestone B1):
 With --uefi the guest boots OVMF and GRUB instead of BIOS and ISOLINUX, with the
 ISO attached as a disk, as a USB stick would be.
 
-Usage: scripts/boot-test.py [ISO] [--shots DIR] [--reduced-motion] [--fault fail|stall] [--uefi]
+Usage: scripts/boot-test.py [ISO] [--shots DIR] [--reduced-motion] [--fault fail|stall]
+                            [--uefi] [--console] [--audio]
 Standard library only. Uses KVM when /dev/kvm is writable, else emulation.
 """
 
@@ -57,7 +58,7 @@ GRUB_MENU_TIMEOUT = 15.0
 class Guest:
     """A QEMU guest driven over QMP."""
 
-    def __init__(self, iso, workdir, uefi=False):
+    def __init__(self, iso, workdir, uefi=False, audio=False):
         self.workdir = workdir
         self.uefi = uefi
         self.serial_log = Path(workdir) / "serial.log"
@@ -66,6 +67,18 @@ class Guest:
         if not qemu:
             raise RuntimeError("qemu-system-x86_64 not found in PATH")
         accel = ["-enable-kvm", "-cpu", "host"] if os.access("/dev/kvm", os.W_OK) else []
+        audio_args = (
+            [
+                "-audiodev",
+                "none,id=snd0",
+                "-device",
+                "intel-hda",
+                "-device",
+                "hda-duplex,audiodev=snd0",
+            ]
+            if audio
+            else []
+        )
         self.slowdown = 1 if accel else 8
         medium = ["-cdrom", str(iso), "-boot", "d"]
         if uefi:
@@ -91,6 +104,7 @@ class Guest:
                 "-smp",
                 "2",
                 *accel,
+                *audio_args,
                 "-display",
                 "none",
                 "-device",
@@ -334,14 +348,14 @@ def boot_parameters(console=False, reduced_motion=False, fault=None, session_ins
     return parameters
 
 
-def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False):
+def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False, audio=False):
     """Boot once and return {assertion: passed}."""
     session_installed = SESSION_UNIT.exists()
     parameters = boot_parameters(console, reduced_motion, fault, session_installed)
     graphical_m1 = not console and not fault and session_installed
     results = {}
     with tempfile.TemporaryDirectory() as workdir:
-        guest = Guest(iso, workdir, uefi)
+        guest = Guest(iso, workdir, uefi, audio=audio)
         try:
             if parameters and uefi:
                 results["Esc opens the hidden GRUB menu"] = open_grub_menu(guest, shots)
@@ -392,13 +406,16 @@ def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False)
                 else "splash exits to a readable console"
             )
             results[name] = wait_until(Frame.shows_console, guest, EXIT_TIMEOUT, shots, "exit")
-            time.sleep(3 * guest.slowdown)
+            time.sleep((6 if audio else 3) * guest.slowdown)
             # Only a real shell runs this, and "yes" fills the screen only when
             # the failure report is where it should be: present after an injected
             # failure, absent after a healthy boot.
             if fault:
                 guest.type_text(f"test -e {REPORT} && yes\n")
                 name = "session starts and the failure was reported in plain text"
+            elif audio:
+                guest.type_text("test -s /run/spheradian-boot-audio/audio-ready && yes\n")
+                name = "session starts with audio-ready telemetry"
             else:
                 guest.type_text(f"test -e {REPORT} || yes\n")
                 name = "session starts and a healthy boot reports no failure"
@@ -593,6 +610,11 @@ def main():
         action="store_true",
         help="boot with spheradian.session=console to test the tty1 shell path",
     )
+    parser.add_argument(
+        "--audio",
+        action="store_true",
+        help="attach virtual intel-hda audio hardware (ADR-005)",
+    )
     options = parser.parse_args()
     if options.shots:
         options.shots.mkdir(parents=True, exist_ok=True)
@@ -604,6 +626,7 @@ def main():
         options.fault,
         uefi=options.uefi,
         console=options.console,
+        audio=options.audio,
     )
     for name, passed in results.items():
         print(f"{'PASS' if passed else 'FAIL'}  {name}")

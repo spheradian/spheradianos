@@ -1,0 +1,3 @@
+# Fallback Debian trixie repository solely for pinning plymouth away from the
+# crashing sid 26.134.222-1 snapshot (Issue #45).
+deb http://deb.debian.org/debian/ trixie main
