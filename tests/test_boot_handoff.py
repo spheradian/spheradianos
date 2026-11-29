@@ -150,6 +150,28 @@ class PlymouthHandoffTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertEqual(log.read_text(encoding="utf-8").splitlines(), ["--ping", "quit"])
 
+    def test_finish_quits_without_retain_if_wayland_socket_never_appears(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            log = tmp / "plymouth.log"
+            fake = make_exec(tmp / "plymouth", FAKE_PLYMOUTH)
+            res = subprocess.run(
+                [str(HANDOFF), "finish"],
+                env={
+                    **os.environ,
+                    "SPHERADIAN_PLYMOUTH": fake,
+                    "SPHERADIAN_HANDOFF_SOCKET": str(tmp / "missing-wayland-0"),
+                    "SPHERADIAN_HANDOFF_WAIT_STEPS": "1",
+                    "SPHERADIAN_HANDOFF_FINISH_GRACE": "0",
+                    "FAKE_LOG": str(log),
+                    "FAKE_ACTIVE": "1",
+                },
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(log.read_text(encoding="utf-8").splitlines(), ["--ping", "quit"])
+
 
 class SystemdHandoffWiringTests(unittest.TestCase):
     def test_plymouth_quit_dropin_scopes_stock_quit_to_console_only(self) -> None:

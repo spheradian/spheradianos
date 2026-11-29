@@ -17,7 +17,9 @@ plymouth="${SPHERADIAN_PLYMOUTH:-plymouth}"
 state_dir="${SPHERADIAN_HANDOFF_DIR:-/run/spheradianos}"
 status_token="${SPHERADIAN_HANDOFF_STATUS:-spheradian-ready}"
 settle_sleep="${SPHERADIAN_HANDOFF_SETTLE:-0.08}"
-wayland_socket="${SPHERADIAN_HANDOFF_SOCKET:-/run/user/1000/wayland-0}"
+session_user="${SPHERADIAN_SESSION_USER:-spheradian}"
+session_uid="$(id -u "$session_user" 2>/dev/null || echo 1000)"
+wayland_socket="${SPHERADIAN_HANDOFF_SOCKET:-/run/user/${session_uid}/wayland-0}"
 finish_wait_steps="${SPHERADIAN_HANDOFF_WAIT_STEPS:-60}"
 finish_grace="${SPHERADIAN_HANDOFF_FINISH_GRACE:-0.15}"
 
@@ -51,18 +53,34 @@ finish)
 	if ! "$plymouth" --ping >/dev/null 2>&1; then
 		exit 0
 	fi
-	i=0
-	while [ "$i" -lt "$finish_wait_steps" ]; do
-		if [ -S "$wayland_socket" ]; then
-			break
+	seen_wayland=0
+	if [ "$finish_wait_steps" -le 0 ]; then
+		seen_wayland=1
+	else
+		i=0
+		while [ "$i" -lt "$finish_wait_steps" ]; do
+			if [ -S "$wayland_socket" ]; then
+				seen_wayland=1
+				break
+			fi
+			sleep 0.05 2>/dev/null || true
+			i=$((i + 1))
+		done
+	fi
+	if [ "$seen_wayland" -eq 0 ]; then
+		if ! "$plymouth" quit >/dev/null 2>&1; then
+			logger -t spheradian-handoff "warning: plymouth quit failed after socket timeout ($wayland_socket)" 2>/dev/null || true
+		else
+			logger -t spheradian-handoff "warning: $wayland_socket missing; quit plymouth without retain-splash" 2>/dev/null || true
 		fi
-		sleep 0.05 2>/dev/null || true
-		i=$((i + 1))
-	done
+		exit 0
+	fi
 	if [ "$finish_grace" != "0" ]; then
 		sleep "$finish_grace" 2>/dev/null || true
 	fi
-	"$plymouth" quit --retain-splash >/dev/null 2>&1 || true
+	if ! "$plymouth" quit --retain-splash >/dev/null 2>&1; then
+		logger -t spheradian-handoff "warning: plymouth quit --retain-splash failed" 2>/dev/null || true
+	fi
 	t_quit="$(uptime_now)"
 	mkdir -p "$state_dir" 2>/dev/null || true
 	printf 'quit_retain=%s socket=%s\n' "$t_quit" "$wayland_socket" \

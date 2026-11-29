@@ -12,14 +12,29 @@ RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 BOOT3D="/usr/lib/spheradianos/spheradian-boot-3d"
 BRIDGE="/usr/lib/spheradianos/spheradian-continuum-bridge"
 SIG="$RUNTIME/spheradian-boot-settled"
+BRIDGE_PID=""
+BOOT_PID=""
+
+cleanup_children() {
+	if [ -n "$BOOT_PID" ] && kill -0 "$BOOT_PID" 2>/dev/null; then
+		kill "$BOOT_PID" 2>/dev/null || true
+		wait "$BOOT_PID" 2>/dev/null || true
+	fi
+	if [ -n "$BRIDGE_PID" ] && kill -0 "$BRIDGE_PID" 2>/dev/null; then
+		kill "$BRIDGE_PID" 2>/dev/null || true
+		wait "$BRIDGE_PID" 2>/dev/null || true
+	fi
+}
+trap cleanup_children EXIT INT TERM
 
 if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/null; then
 	rm -f "$SIG"
 	if [ -x "$BRIDGE" ]; then
-		"$BRIDGE" --orb >/dev/null 2>&1 &
+		"$BRIDGE" --orb 2>&1 | logger -t spheradian-continuum-bridge 2>/dev/null &
+		BRIDGE_PID=$!
 	fi
 	if [ -x "$BOOT3D" ]; then
-		"$BOOT3D" --handoff-signal "$SIG" >/dev/null 2>&1 &
+		"$BOOT3D" --handoff-signal "$SIG" 2>&1 | logger -t spheradian-boot-3d 2>/dev/null &
 		BOOT_PID=$!
 		i=0
 		while [ "$i" -lt 140 ]; do
@@ -35,6 +50,9 @@ if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/
 		rm -f "$SIG"
 	fi
 fi
+
+cleanup_children
+trap - EXIT INT TERM
 
 # Launch the real SpheradianOS shell (`brush`) inside `foot` (no simulated desktop).
 if [ -x /usr/bin/brush ]; then

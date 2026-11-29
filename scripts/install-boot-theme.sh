@@ -30,6 +30,13 @@ while [ "$#" -gt 0 ]; do
 	--root)
 		shift
 		TARGET_ROOT="${1:?--root requires a path}"
+		case "$TARGET_ROOT" in
+		/*) ;;
+		*)
+			echo "error: --root must be an absolute path, got '$TARGET_ROOT'" >&2
+			exit 2
+			;;
+		esac
 		;;
 	--no-initramfs)
 		REBUILD_INITRAMFS=0
@@ -98,6 +105,8 @@ do_install() {
 
 	for rel in \
 		/etc/plymouth/plymouthd.conf \
+		/etc/initramfs-tools/hooks/spheradianos-splash-themes \
+		/etc/initramfs-tools/scripts/init-top/spheradianos-motion \
 		/etc/systemd/system/plymouth-quit.service.d/spheradian-handoff.conf \
 		/etc/systemd/system/spheradian-session.service \
 		/usr/share/spheradianos/boot-handoff.json \
@@ -174,12 +183,13 @@ do_install() {
 
 do_restore() {
 	require_root_if_host
-	rm -rf "${TARGET_ROOT}/usr/share/plymouth/themes/spheradian" \
-		"${TARGET_ROOT}/usr/share/plymouth/themes/spheradian-still"
-
 	if [ -d "$BACKUP_DIR" ]; then
+		rm -rf "${TARGET_ROOT}/usr/share/plymouth/themes/spheradian" \
+			"${TARGET_ROOT}/usr/share/plymouth/themes/spheradian-still"
 		for rel in \
 			/etc/plymouth/plymouthd.conf \
+			/etc/initramfs-tools/hooks/spheradianos-splash-themes \
+			/etc/initramfs-tools/scripts/init-top/spheradianos-motion \
 			/etc/systemd/system/plymouth-quit.service.d/spheradian-handoff.conf \
 			/etc/systemd/system/spheradian-session.service \
 			/usr/share/spheradianos/boot-handoff.json \
