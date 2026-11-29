@@ -8,7 +8,7 @@
 //!   - 2.15 s : Pure fifth calibration resonance as 3D orbital rings lock
 //!   - 2.75 s : Resonant whoosh riser peaking right at membrane crossing (t = 3.35 s)
 //!   - 3.85 s : Warm sub-bloom + serene sapphire major-9th arrival chord fading out
-//!              cleanly as the real `brush` shell wakes up on `#050810`.
+//!     cleanly as the real `brush` shell wakes up on `#050810`.
 //!
 //! Pure safe Rust (`#![forbid(unsafe_code)]`), zero external crates, -12 dBFS peak cap,
 //! respects `spheradian.audio=off`, and exits cleanly with zero delay if no audio
@@ -201,7 +201,7 @@ fn synth_sample(t: f32, rng: &mut u32, bp_l: &mut [f32; 2], bp_r: &mut [f32; 2])
     }
 
     // 4. Exact Membrane-Crossing Resonant Sweep/Whoosh (peaks right at MEMBRANE_CROSS_T!)
-    if t >= CALIBRATE_END && t < ENTRY_END + 0.3 {
+    if (CALIBRATE_END..ENTRY_END + 0.3).contains(&t) {
         let u = ((t - CALIBRATE_END) / (ENTRY_END - CALIBRATE_END)).clamp(0.0, 1.0);
         let d_mem = (t - MEMBRANE_CROSS_T) / 0.38;
         let mem_env = (-d_mem * d_mem).exp();

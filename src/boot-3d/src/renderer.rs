@@ -628,7 +628,7 @@ impl BootRenderer {
         let mut rgb = Vec::with_capacity((self.width * self.height * 3) as usize);
         for y in 0..self.height {
             let row = &data[(y * bytes_per_row) as usize..((y * bytes_per_row) + self.width * 4) as usize];
-            for px in row.chunks_exact(4) {
+            for px in row.as_chunks::<4>().0 {
                 rgb.push(px[0]);
                 rgb.push(px[1]);
                 rgb.push(px[2]);

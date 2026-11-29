@@ -1,23 +1,26 @@
 #!/bin/sh
-# Build the real-time Rust + wgpu 3D boot engine (`spheradian-boot-3d`) and stage it
-# into config/includes.chroot/usr/lib/spheradianos/.
+# Build the real-time safe Rust + wgpu 3D boot engine (`spheradian-boot-3d`)
+# inside a digest-pinned Debian trixie Rust container and stage it into
+# config/includes.chroot/usr/lib/spheradianos/spheradian-boot-3d (ADR-012).
 set -eu
+cd "$(dirname "$0")/.."
 
-REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-SRC_DIR="$REPO_ROOT/src/boot-3d"
-OUT_BIN="$REPO_ROOT/config/includes.chroot/usr/lib/spheradianos/spheradian-boot-3d"
+BUILD_IMAGE="${BOOT3D_BUILD_IMAGE:-docker.io/library/rust:1.100.0-trixie@sha256:ebc54bef33ec8f9a5cd05799366010f35efbb73b354fb4f2cb086ec6b9460ef5}"
+OUT="config/includes.chroot/usr/lib/spheradianos/spheradian-boot-3d"
 
-if ! command -v cargo >/dev/null 2>&1; then
-	echo "error: cargo not found on PATH" >&2
+command -v podman >/dev/null 2>&1 || {
+	echo "error: 'podman' not found" >&2
 	exit 1
-fi
+}
 
-TMP_BUILD=$(mktemp -d)
-trap 'rm -rf "$TMP_BUILD"' EXIT
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT INT TERM
 
-cp -r "$SRC_DIR/." "$TMP_BUILD/"
-cd "$TMP_BUILD"
-cargo build --release --offline
+cp -r src/boot-3d/. "$tmp_dir/"
+rm -rf "$tmp_dir/target"
+podman run --rm -v "$tmp_dir:/src:Z" -w /src "$BUILD_IMAGE" \
+	cargo build --release --locked
 
-install -D -m 0755 "$TMP_BUILD/target/release/spheradian-boot-3d" "$OUT_BIN"
-ls -lh "$OUT_BIN"
+mkdir -p "$(dirname "$OUT")"
+install -m 0755 "$tmp_dir/target/release/spheradian-boot-3d" "$OUT"
+echo "staged $OUT (built in $BUILD_IMAGE)"

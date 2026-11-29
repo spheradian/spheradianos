@@ -18,11 +18,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CHROOT = ROOT / "config" / "includes.chroot"
 HANDOFF = CHROOT / "usr" / "lib" / "spheradianos" / "plymouth-handoff"
-BOOT3D = CHROOT / "usr" / "lib" / "spheradianos" / "spheradian-boot-3d"
-BRIDGE = CHROOT / "usr" / "lib" / "spheradianos" / "spheradian-continuum-bridge"
+BOOT3D_STAGED = CHROOT / "usr" / "lib" / "spheradianos" / "spheradian-boot-3d"
+BOOT3D_BUILT = ROOT / "src" / "boot-3d" / "target" / "release" / "spheradian-boot-3d"
+BRIDGE_STAGED = CHROOT / "usr" / "lib" / "spheradianos" / "spheradian-continuum-bridge"
+BRIDGE_BUILT = ROOT / "src" / "continuum-bridge" / "target" / "release" / "spheradian-continuum-bridge"
 LAUNCH = CHROOT / "usr" / "lib" / "spheradianos" / "spheradian-handoff-launch"
 INSTALLER = ROOT / "scripts" / "install-boot-theme.sh"
 SYSTEMD = CHROOT / "etc" / "systemd" / "system"
+
+
+def resolve_binary(staged: Path, built: Path, manifest: Path) -> Path:
+    if built.is_file():
+        return built
+    if staged.is_file():
+        return staged
+    subprocess.run(
+        ["cargo", "build", "--manifest-path", str(manifest), "--release", "--locked"],
+        check=True,
+    )
+    return built
+
 
 FAKE_PLYMOUTH = """#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
@@ -155,14 +170,22 @@ class SystemdHandoffWiringTests(unittest.TestCase):
 
 
 class Boot3DAndFallbackBridgeTests(unittest.TestCase):
+    def test_both_shipped_crates_forbid_unsafe_code(self) -> None:
+        boot3d_toml = (ROOT / "src" / "boot-3d" / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn('unsafe_code = "forbid"', boot3d_toml)
+        bridge_rs = (ROOT / "src" / "continuum-bridge" / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn("#![forbid(unsafe_code)]", bridge_rs)
+        self.assertNotIn("unsafe ", bridge_rs)
+
     def test_boot_3d_headless_renders_all_acts_in_atmosphere_b(self) -> None:
-        self.assertTrue(BOOT3D.is_file(), f"Missing wgpu 3D boot binary: {BOOT3D}")
-        self.assertTrue(os.access(BOOT3D, os.X_OK))
-        self.assertEqual(BOOT3D.read_bytes()[:4], b"\x7fELF")
+        boot3d = resolve_binary(BOOT3D_STAGED, BOOT3D_BUILT, ROOT / "src" / "boot-3d" / "Cargo.toml")
+        self.assertTrue(boot3d.is_file(), f"Missing wgpu 3D boot binary: {boot3d}")
+        self.assertTrue(os.access(boot3d, os.X_OK))
+        self.assertEqual(boot3d.read_bytes()[:4], b"\x7fELF")
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
             res = subprocess.run(
-                [str(BOOT3D), "--dump-frames", str(out), "--size", "640x360"],
+                [str(boot3d), "--dump-frames", str(out), "--size", "640x360"],
                 capture_output=True,
                 text=True,
             )
@@ -205,13 +228,14 @@ class Boot3DAndFallbackBridgeTests(unittest.TestCase):
             self.assertLessEqual(px4[top_px], 12)
 
     def test_software_fallback_bridge_renders_exact_obsidian_across_aspects(self) -> None:
-        self.assertTrue(BRIDGE.is_file(), f"Missing fallback bridge binary: {BRIDGE}")
-        self.assertTrue(os.access(BRIDGE, os.X_OK))
+        bridge = resolve_binary(BRIDGE_STAGED, BRIDGE_BUILT, ROOT / "src" / "continuum-bridge" / "Cargo.toml")
+        self.assertTrue(bridge.is_file(), f"Missing fallback bridge binary: {bridge}")
+        self.assertTrue(os.access(bridge, os.X_OK))
         with tempfile.TemporaryDirectory() as td:
             for w, h in ((1280, 720), (1920, 1200), (2560, 1080)):
                 ppm = Path(td) / f"bridge_{w}x{h}.ppm"
                 res = subprocess.run(
-                    [str(BRIDGE), "--dump-ppm", str(ppm), str(w), str(h)],
+                    [str(bridge), "--dump-ppm", str(ppm), str(w), str(h)],
                     capture_output=True,
                     text=True,
                 )
@@ -228,6 +252,8 @@ class Boot3DAndFallbackBridgeTests(unittest.TestCase):
 
 class InstallAndRollbackTests(unittest.TestCase):
     def test_install_status_and_restore_roundtrip(self) -> None:
+        resolve_binary(BOOT3D_STAGED, BOOT3D_BUILT, ROOT / "src" / "boot-3d" / "Cargo.toml")
+        resolve_binary(BRIDGE_STAGED, BRIDGE_BUILT, ROOT / "src" / "continuum-bridge" / "Cargo.toml")
         self.assertTrue(os.access(INSTALLER, os.X_OK))
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

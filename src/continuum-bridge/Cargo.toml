@@ -1,9 +1,19 @@
 [package]
 name = "spheradian-continuum-bridge"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Zero-dependency Wayland wl_shm handoff bridge preserving the final Spheradian Continuum boot frame until SpheradianDE commits frame 0."
+description = "Safe Rust Wayland wl_shm handoff bridge holding pure Atmosphere B obsidian (#050810) while wgpu initializes."
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+
+[dependencies]
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client"] }
 
 [profile.release]
 opt-level = "s"

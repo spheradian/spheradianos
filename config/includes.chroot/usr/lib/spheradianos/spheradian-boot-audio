@@ -49,18 +49,25 @@ if [ ! -x "$SYNTH" ]; then
 fi
 
 # Select boot sound variant (supports Easter eggs via spheradian.audio=<variant>).
+# Explicit spheradian.audio= always wins regardless of kernel cmdline token order.
 VARIANT="normal"
+EXPLICIT_VARIANT=0
+CONSOLE_HINT=0
 CMDLINE=$(cat /proc/cmdline 2>/dev/null || true)
 for tok in $CMDLINE; do
 	case "$tok" in
 	spheradian.audio=playful | spheradian.audio=dojo | spheradian.audio=retro | spheradian.audio=console | spheradian.audio=normal)
 		VARIANT=${tok#spheradian.audio=}
+		EXPLICIT_VARIANT=1
 		;;
 	spheradian.session=console | spheradian.motion=reduced)
-		[ "$VARIANT" = "normal" ] && VARIANT="console"
+		CONSOLE_HINT=1
 		;;
 	esac
 done
+if [ "$EXPLICIT_VARIANT" -eq 0 ] && [ "$CONSOLE_HINT" -eq 1 ]; then
+	VARIANT="console"
+fi
 
 # Use a per-boot signature when available so no two boots sound identical.
 SIG="2026"

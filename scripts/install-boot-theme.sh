@@ -141,12 +141,24 @@ do_install() {
 		"${TARGET_ROOT}/usr/lib/spheradianos/spheradian-handoff-launch"
 	install -D -m 0755 "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-session" \
 		"${TARGET_ROOT}/usr/lib/spheradianos/spheradian-session"
+	boot3d_src=""
 	if [ -x "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-boot-3d" ]; then
-		install -D -m 0755 "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-boot-3d" \
+		boot3d_src="${CHROOT_SRC}/usr/lib/spheradianos/spheradian-boot-3d"
+	elif [ -x "${REPO_ROOT}/src/boot-3d/target/release/spheradian-boot-3d" ]; then
+		boot3d_src="${REPO_ROOT}/src/boot-3d/target/release/spheradian-boot-3d"
+	fi
+	if [ -n "$boot3d_src" ]; then
+		install -D -m 0755 "$boot3d_src" \
 			"${TARGET_ROOT}/usr/lib/spheradianos/spheradian-boot-3d"
 	fi
+	bridge_src=""
 	if [ -x "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-continuum-bridge" ]; then
-		install -D -m 0755 "${CHROOT_SRC}/usr/lib/spheradianos/spheradian-continuum-bridge" \
+		bridge_src="${CHROOT_SRC}/usr/lib/spheradianos/spheradian-continuum-bridge"
+	elif [ -x "${REPO_ROOT}/src/continuum-bridge/target/release/spheradian-continuum-bridge" ]; then
+		bridge_src="${REPO_ROOT}/src/continuum-bridge/target/release/spheradian-continuum-bridge"
+	fi
+	if [ -n "$bridge_src" ]; then
+		install -D -m 0755 "$bridge_src" \
 			"${TARGET_ROOT}/usr/lib/spheradianos/spheradian-continuum-bridge"
 	fi
 

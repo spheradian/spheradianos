@@ -184,7 +184,7 @@ pub fn build_geodesic_dome(radius: f32) -> Vec<LineVertex> {
     // 1. Subdivided icosahedral geodesic mesh (subdiv = 2 -> elegant 3D triangular dome)
     let (iso_verts, iso_idx) = build_icosphere(2);
     let mut edges: HashMap<(u32, u32), ()> = HashMap::new();
-    for tri in iso_idx.chunks_exact(3) {
+    for tri in iso_idx.as_chunks::<3>().0 {
         let pairs = [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])];
         for (a, b) in pairs {
             let key = if a < b { (a, b) } else { (b, a) };
@@ -342,6 +342,9 @@ fn px_to_ndc(x: f32, y: f32, w: f32, h: f32) -> [f32; 2] {
     [(x / w) * 2.0 - 1.0, 1.0 - (y / h) * 2.0]
 }
 
+type GlyphSegment = ((f32, f32), (f32, f32));
+
+#[allow(clippy::too_many_arguments)]
 fn push_thick_segment(
     verts: &mut Vec<HudVertex>,
     ax: f32,
@@ -373,7 +376,7 @@ fn push_thick_segment(
     verts.push(HudVertex { pos: p3, color });
 }
 
-fn glyph_segments(ch: char) -> &'static [((f32, f32), (f32, f32))] {
+fn glyph_segments(ch: char) -> &'static [GlyphSegment] {
     match ch {
         'S' => &[
             ((1.0, 0.0), (4.0, 0.0)),

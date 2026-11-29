@@ -1,20 +1,19 @@
 //! Single unified real-time 3D boot choreography (`spheradian-boot-3d` — Path A / Atmosphere B).
 //!
 //! ONE continuous, self-contained 3D awakening + exact Frame-0 synchronized audio:
-//!   - 0.00 - 0.85 s (Ignition)    : From pure obsidian #050810, the 3D sapphire glass
-//!                                   orb ignites and expands (scale 0.06 -> 1.00) with
-//!                                   3D occluded orbital rings and SPHERADIAN wordmark.
-//!   - 0.85 - 2.15 s (Awakening)   : Organic real-time fluid-glass harmonic waves ripple
-//!                                   across the translucent sapphire sphere.
-//!   - 2.15 - 2.75 s (Calibration) : Waves damp smoothly into pure optical glass; orbital
-//!                                   rings lock; SPHERADIAN recedes cleanly.
+//!   - 0.00 - 0.85 s (Ignition): From pure obsidian #050810, the 3D sapphire glass
+//!     orb ignites and expands (scale 0.06 -> 1.00) with 3D occluded orbital rings
+//!     and SPHERADIAN wordmark.
+//!   - 0.85 - 2.15 s (Awakening): Organic real-time fluid-glass harmonic waves ripple
+//!     across the translucent sapphire sphere.
+//!   - 2.15 - 2.75 s (Calibration): Waves damp smoothly into pure optical glass;
+//!     orbital rings lock; SPHERADIAN recedes cleanly.
 //!   - 2.75 - 3.95 s (Sphere Entry): Zero-roll quintic camera dolly (z = 5.20 -> 0.00)
-//!                                   glides straight through the sapphire membrane
-//!                                   (peak at MEMBRANE_CROSS_T = 3.35 s) into the pure
-//!                                   3D icosahedral geodesic dome interior.
-//!   - 3.95 - 4.55 s (Dissolve)    : Geodesic dome gently dissolves into pure obsidian
-//!                                   #050810 matching `foot` + `brush` pixel-for-pixel
-//!                                   (ZERO simulated desktop HUD, ZERO fake windows!).
+//!     glides straight through the sapphire membrane (peak at MEMBRANE_CROSS_T = 3.35 s)
+//!     into the pure 3D icosahedral geodesic dome interior.
+//!   - 3.95 - 4.55 s (Dissolve): Geodesic dome gently dissolves into pure obsidian
+//!     #050810 matching `foot` + `brush` pixel-for-pixel (ZERO simulated desktop HUD,
+//!     ZERO fake windows).
 
 use std::f32::consts::PI;
 
