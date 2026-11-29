@@ -255,8 +255,9 @@ do_debug() {
 		echo "error: plymouthd not found" >&2
 		exit 1
 	}
+	debug_log=$(mktemp /tmp/plymouth-spheradian-debug.XXXXXX.log)
 	echo "Starting Plymouth in debug mode for ${DEBUG_DURATION}s (press Esc for verbose details)..."
-	plymouthd --debug --debug-file=/tmp/plymouth-spheradian-debug.log --mode=boot
+	plymouthd --debug --debug-file="$debug_log" --mode=boot
 	plymouth --show-splash
 	for unit in \
 		systemd-journald.service \
@@ -272,7 +273,7 @@ do_debug() {
 	plymouth update --status=spheradian-ready || true
 	sleep 0.4
 	plymouth quit || true
-	echo "Debug log written to /tmp/plymouth-spheradian-debug.log"
+	echo "Debug log written to $debug_log"
 }
 
 case "$ACTION" in

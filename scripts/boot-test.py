@@ -336,7 +336,7 @@ def report_timeout(label, frame):
         print(f"{label}: last screen saved to {saved}", file=sys.stderr)
 
 
-def splash_moves(guest, splash_pred=Frame.shows_splash):
+def splash_moves(guest, splash_pred=Frame.shows_splash, reduced_motion=False):
     """True if the seed changes between screenshots, False if it stays identical.
 
     None when the splash ended before two comparable screenshots were taken.
@@ -344,7 +344,14 @@ def splash_moves(guest, splash_pred=Frame.shows_splash):
     screenshots grows with the slowdown.
     """
     previous, verdict, taken = None, None, 0
-    for _ in range(MOTION_SAMPLES):
+    # On normal graphical boots, Plymouth holds the obsidian orb while systemd
+    # boots and then spheradian-boot-3d runs its 4.55 s 3D awakening; poll long
+    # enough (up to ~16 s) to observe the active 3D motion in TCG as well as KVM.
+    samples = MOTION_SAMPLES if (reduced_motion or splash_pred is not Frame.shows_splash) else 40
+    interval = (
+        min(0.5, 0.25 * guest.slowdown) if (reduced_motion or splash_pred is not Frame.shows_splash) else 0.4
+    )
+    for _ in range(samples):
         frame = guest.screen()
         if not splash_pred(frame):
             break
@@ -355,7 +362,7 @@ def splash_moves(guest, splash_pred=Frame.shows_splash):
                 return True
             verdict = False
         previous = seed
-        time.sleep(0.15 if splash_pred is Frame.shows_splash else min(0.5, 0.25 * guest.slowdown))
+        time.sleep(interval)
     reason = "the splash ended" if verdict is None else "the seed did not change"
     print(f"motion check: {reason} after {taken} splash screenshot(s)", file=sys.stderr)
     return verdict
@@ -412,7 +419,7 @@ def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False,
                 check_stall(guest, shots, results, splash_pred)
                 return results
             if not console:
-                moves = splash_moves(guest, splash_pred)
+                moves = splash_moves(guest, splash_pred, reduced_motion=reduced_motion)
                 if reduced_motion:
                     results["reduced motion: splash is a still frame"] = moves is False
                 elif not fault:

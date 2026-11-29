@@ -13,15 +13,26 @@
 #             alive, quit WITHOUT retaining the splash so diagnostics are visible.
 set -eu
 
-plymouth="${SPHERADIAN_PLYMOUTH:-plymouth}"
-state_dir="${SPHERADIAN_HANDOFF_DIR:-/run/spheradianos}"
-status_token="${SPHERADIAN_HANDOFF_STATUS:-spheradian-ready}"
-settle_sleep="${SPHERADIAN_HANDOFF_SETTLE:-0.08}"
-session_user="${SPHERADIAN_SESSION_USER:-spheradian}"
+session_user="spheradian"
 session_uid="$(id -u "$session_user" 2>/dev/null || echo 1000)"
-wayland_socket="${SPHERADIAN_HANDOFF_SOCKET:-/run/user/${session_uid}/wayland-0}"
-finish_wait_steps="${SPHERADIAN_HANDOFF_WAIT_STEPS:-60}"
-finish_grace="${SPHERADIAN_HANDOFF_FINISH_GRACE:-0.15}"
+if [ "$(id -u)" -eq 0 ]; then
+	# Root execution in systemd ignores caller environment overrides (CWE-73).
+	plymouth="plymouth"
+	state_dir="/run/spheradianos"
+	status_token="spheradian-ready"
+	settle_sleep="0.08"
+	wayland_socket="/run/user/${session_uid}/wayland-0"
+	finish_wait_steps="60"
+	finish_grace="0.15"
+else
+	plymouth="${SPHERADIAN_PLYMOUTH:-plymouth}"
+	state_dir="${SPHERADIAN_HANDOFF_DIR:-/run/spheradianos}"
+	status_token="${SPHERADIAN_HANDOFF_STATUS:-spheradian-ready}"
+	settle_sleep="${SPHERADIAN_HANDOFF_SETTLE:-0.08}"
+	wayland_socket="${SPHERADIAN_HANDOFF_SOCKET:-/run/user/${session_uid}/wayland-0}"
+	finish_wait_steps="${SPHERADIAN_HANDOFF_WAIT_STEPS:-60}"
+	finish_grace="${SPHERADIAN_HANDOFF_FINISH_GRACE:-0.15}"
+fi
 
 uptime_now() {
 	cut -d' ' -f1 /proc/uptime 2>/dev/null || echo "0"

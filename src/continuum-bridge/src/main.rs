@@ -81,14 +81,14 @@ impl BridgeState {
 
 fn create_unlinked_shm_file(byte_len: usize) -> std::io::Result<File> {
     let runtime = env::var_os("XDG_RUNTIME_DIR")
+        .filter(|v| !v.is_empty())
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/tmp"));
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "XDG_RUNTIME_DIR unset"))?;
     let path = runtime.join(format!("spheradian-bridge-{}.shm", std::process::id()));
     let mut file = OpenOptions::new()
         .read(true)
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .open(&path)?;
     let _ = fs::remove_file(&path);
 

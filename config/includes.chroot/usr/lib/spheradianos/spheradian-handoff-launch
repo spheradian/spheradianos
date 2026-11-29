@@ -30,11 +30,11 @@ trap cleanup_children EXIT INT TERM
 if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/null; then
 	rm -f "$SIG"
 	if [ -x "$BRIDGE" ]; then
-		"$BRIDGE" --orb 2>&1 | logger -t spheradian-continuum-bridge 2>/dev/null &
+		"$BRIDGE" --orb >"$RUNTIME/continuum-bridge.log" 2>&1 &
 		BRIDGE_PID=$!
 	fi
 	if [ -x "$BOOT3D" ]; then
-		"$BOOT3D" --handoff-signal "$SIG" 2>&1 | logger -t spheradian-boot-3d 2>/dev/null &
+		"$BOOT3D" --handoff-signal "$SIG" >"$RUNTIME/boot-3d.log" 2>&1 &
 		BOOT_PID=$!
 		i=0
 		while [ "$i" -lt 140 ]; do
@@ -42,6 +42,10 @@ if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/
 				break
 			fi
 			if ! kill -0 "$BOOT_PID" 2>/dev/null; then
+				if ! wait "$BOOT_PID"; then
+					logger -t spheradian-boot-3d -f "$RUNTIME/boot-3d.log" 2>/dev/null || true
+				fi
+				BOOT_PID=""
 				break
 			fi
 			sleep 0.05
