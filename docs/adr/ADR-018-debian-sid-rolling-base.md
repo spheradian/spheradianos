@@ -20,18 +20,22 @@ At the same time, Debian `sid` snapshot `plymouth` `26.134.222-1` introduced an 
 2. **Preserve all minimal-image and security invariants:**
    - `--variant=minbase`, `--apt-recommends false`, `--apt-indices false`, `--debian-installer none`, `--chroot-squashfs-compression-type zstd`, `--firmware-binary false`, `--firmware-chroot false`.
    - Zero forbidden packages enforced by `scripts/audit_packages.py` (including `xwayland`, `xorg`, `xserver-xorg`, heavyweight DEs, display managers, and telemetry/cleartext daemons).
-3. **Security update story:**
-   - During M1–M3 live-ISO development, rebuilt images pull current signed Debian `sid` security fixes directly from `deb.debian.org` on every scheduled/PR image build.
-   - Starting at M4 (atomic system layer, ADR-011 / ADR-013), installed systems receive signed, tested immutable OS snapshots rather than unvalidated in-place `apt upgrade` mutations on user devices.
+3. **Security update story and trade-offs:**
+   - Debian `sid` does **not** have a dedicated Debian Security Team or embargoed security-update pocket (`-security`); upstream fixes land directly in rolling `main` when maintainers upload them.
+   - During M1–M3 live-ISO development, rebuilt images pull current signed Debian `sid` packages from `deb.debian.org` on every scheduled/PR image build.
+   - Starting at M4 (atomic system layer, ADR-011 / ADR-013), installed systems receive signed, CI-validated immutable OS snapshots rather than unvalidated in-place `apt upgrade` mutations on user devices.
 4. **Temporary `trixie` Plymouth pin (Issue #45):**
-   - Pin only `plymouth`, `plymouth-themes`, `plymouth-label`, and `libplymouth5` to `trixie` via `90-plymouth-trixie.pref`.
-   - Fetch `trixie` over HTTPS with explicit `signed-by=/usr/share/keyrings/debian-archive-keyring.gpg` during `0005-plymouth-trixie.hook.chroot`, then remove `/etc/apt/sources.list.d/trixie-plymouth.list` and its cached lists so the shipped image remains single-suite.
-   - Remove the pin and hook once Debian `sid` ships a fixed `plymouth` release.
+   - Pin only `plymouth` and `libplymouth5` to `trixie` via `90-plymouth-trixie.pref` (kept in `/etc/apt/preferences.d/` so `plymouth` is not accidentally upgraded to a broken `sid` build).
+   - Fetch `trixie` over HTTPS with explicit `signed-by=/usr/share/keyrings/debian-archive-keyring.gpg` (`ca-certificates` is installed by `spheradianos-base.list.chroot` before live hooks run) during `0005-plymouth-trixie.hook.chroot`, assert the downgraded `24.*` version, and remove `/etc/apt/sources.list.d/trixie-plymouth.list` and its cached lists via `trap` so the shipped image remains single-suite.
+   - Note that the temporary `trixie`-pinned `plymouth`/`libplymouth5` packages do not subscribe to `trixie-security`; remove the pin and hook as soon as Debian `sid` ships a fixed `plymouth` release.
 
 ## 3. Consequences
 
-- **Pros:** Current Linux kernel (`7.3+`), Mesa/Vulkan drivers, and PipeWire without carrying custom backports; continuous security fixes in freshly built images; Plymouth boot stays stable via the scoped pin.
-- **Cons:** Rolling `sid` can introduce upstream regressions (mitigated by daily scheduled QEMU boot CI in `.github/workflows/image-boot.yml` and targeted temporary pins like Issue #45).
+- **Pros:** Current Linux kernel (`7.3+`), Mesa/Vulkan drivers, and PipeWire without carrying custom backports; freshly built M1–M3 images receive upstream fixes directly from `sid`; Plymouth boot stays stable via the scoped pin.
+- **Cons:**
+  - Debian `sid` has no dedicated security team or embargoed-fix channel and is not an officially security-supported stable suite; packages may transiently carry unfixed CVEs or regressions (mitigated by daily scheduled QEMU boot CI in `.github/workflows/image-boot.yml`, minimal package footprint, and planned M4 atomic snapshot gating).
+  - The temporarily pinned `trixie` `plymouth`/`libplymouth5` packages receive no `trixie-security` channel until Issue #45 is resolved and the pin is removed.
+  - Note: `9010-spheradianos-brush-shell.hook.chroot` only activates `/usr/bin/brush` when explicitly staged via `scripts/build-brush.sh` (keeping `/bin/bash` active when not staged while ADR-017 moves from Proposed to Accepted).
 
 ## 4. Related
 
