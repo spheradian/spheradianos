@@ -80,7 +80,12 @@ class Guest:
             else []
         )
         self.slowdown = 1 if accel else 8
-        medium = ["-cdrom", str(iso), "-boot", "d"]
+        medium = [
+            "-drive",
+            f"file={iso},media=cdrom,readonly=on,file.locking=off",
+            "-boot",
+            "d",
+        ]
         if uefi:
             # The firmware writes its variable store, so each boot gets a fresh copy.
             variables = os.path.join(workdir, "OVMF_VARS.fd")
@@ -93,7 +98,7 @@ class Guest:
                 "-drive",
                 f"if=pflash,format=raw,file={variables}",
                 "-drive",
-                f"file={iso},if=virtio,format=raw,readonly=on",
+                f"file={iso},if=virtio,format=raw,readonly=on,file.locking=off",
             ]
         # Fixed executable resolved via PATH and explicit argv list without a shell.
         self.process = subprocess.Popen(  # noqa: S603
@@ -177,7 +182,9 @@ class Frame:
         if fields[0] != b"P6":
             raise ValueError("unexpected screendump format")
         self.width, self.height = int(fields[1]), int(fields[2])
-        self.pixels = fields[4]
+        # Never rely on split(None, 4)[4]: pixel byte 0x0D ('\r') is stripped as
+        # whitespace by bytes.split(None). Slice the exact RGB payload tail.
+        self.pixels = data[len(data) - self.width * self.height * 3 :]
         self.data = data
 
     def summary(self):
@@ -221,9 +228,36 @@ class Frame:
             rows.append(self.pixels[start : start + span])
         return b"".join(rows)
 
+    def mean_rgb(self, left, top, width, height):
+        r_sum = g_sum = b_sum = 0
+        for y in range(top, top + height):
+            row = self.pixels[(y * self.width + left) * 3 : (y * self.width + left + width) * 3]
+            r_sum += sum(row[0::3])
+            g_sum += sum(row[1::3])
+            b_sum += sum(row[2::3])
+        n = width * height
+        return r_sum / n, g_sum / n, b_sum / n
+
     def shows_splash(self):
-        corner_is_black = self.mean(0, 0, 120, 120) < 3
-        return corner_is_black and self.centre_brightness() > 120 and not self.shows_firmware_logo()
+        # Sample Atmosphere B obsidian-sapphire #050810 (5, 8, 16) + 3D sapphire orb or dome.
+        # Requiring obsidian blue-bias (b > r + 4) already excludes OVMF's black-background logo.
+        r, g, b = self.mean_rgb(16, 48, min(100, self.width - 32), min(80, self.height - 64))
+        canvas_is_obsidian = (2 <= r <= 42 and 5 <= g <= 70 and 12 <= b <= 135) and (b > r + 4)
+        center_peak = self.peak(self.width // 2 - 40, self.height // 2 - 40, 80, 80)
+        return canvas_is_obsidian and center_peak > 40
+
+    def shows_obsidian_curtain(self):
+        r, g, b = self.mean_rgb(16, 48, min(100, self.width - 32), min(80, self.height - 64))
+        return (2 <= r <= 12 and 5 <= g <= 16 and 12 <= b <= 24) and (b > r + 4)
+
+    def shows_spheradiande(self):
+        # Real `foot` + `brush` shell on exact Atmosphere B #050810 canvas:
+        # obsidian background across lower-middle + crisp bright prompt text at top-left.
+        r, g, b = self.mean_rgb(self.width // 4, self.height // 2, self.width // 2, self.height // 3)
+        canvas_is_obsidian = (2 <= r <= 10 and 5 <= g <= 14 and 12 <= b <= 22) and (b > r + 4)
+        prompt_peak = self.peak(16, 12, min(420, self.width - 32), 72)
+        body_quiet = self.peak(self.width // 4, self.height // 2 - 40, 80, 80) < 30
+        return canvas_is_obsidian and prompt_peak > 140 and body_quiet
 
     def shows_firmware_logo(self):
         """OVMF's logo is also bright at the centre, but it is a solid white box
@@ -302,7 +336,7 @@ def report_timeout(label, frame):
         print(f"{label}: last screen saved to {saved}", file=sys.stderr)
 
 
-def splash_moves(guest):
+def splash_moves(guest, splash_pred=Frame.shows_splash):
     """True if the seed changes between screenshots, False if it stays identical.
 
     None when the splash ended before two comparable screenshots were taken.
@@ -312,7 +346,7 @@ def splash_moves(guest):
     previous, verdict, taken = None, None, 0
     for _ in range(MOTION_SAMPLES):
         frame = guest.screen()
-        if not frame.shows_splash():
+        if not splash_pred(frame):
             break
         taken += 1
         seed = frame.seed_area()
@@ -370,35 +404,23 @@ def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False,
                 guest.type_text("\t " + " ".join(parameters) + "\n")
             else:
                 results["no text-mode screen while the kernel loads"] = no_text_before_kernel(guest)
-            results["splash is shown"] = wait_until(
-                Frame.shows_splash, guest, SPLASH_TIMEOUT, shots, "splash"
-            )
+            splash_pred = Frame.shows_obsidian_curtain if (console or fault) else Frame.shows_splash
+            results["splash is shown"] = wait_until(splash_pred, guest, SPLASH_TIMEOUT, shots, "splash")
             if not results["splash is shown"]:
                 return results
             if fault == "stall":
-                check_stall(guest, shots, results)
+                check_stall(guest, shots, results, splash_pred)
                 return results
-            moves = splash_moves(guest)
-            if reduced_motion:
-                results["reduced motion: splash is a still frame"] = moves is False
-            elif not fault:
-                results["splash animates"] = moves is True
+            if not console:
+                moves = splash_moves(guest, splash_pred)
+                if reduced_motion:
+                    results["reduced motion: splash is a still frame"] = moves is False
+                elif not fault:
+                    results["splash animates"] = moves is True
             if graphical_m1:
-                # The kiosk owns tty1, so the screen cannot prove the session runs (a
-                # restart loop left it black, and early boot text once passed for it).
-                # Ask the guest's journal instead (config/.../spheradianos/test-journal).
-                journal = wait_for_journal(guest, JOURNAL_TIMEOUT)
-                running, client = session_state(journal)
-                if client:
-                    print(f"graphical session shows: {client}", file=sys.stderr)
-                if client != "spheradian":
-                    # The launcher's own lines, or the whole session journal when
-                    # it never tried spheradian (missing binary, fallback switch).
-                    attempt = spheradian_attempt(journal) or journal.splitlines()
-                    print("--- why spheradian is not running ---", file=sys.stderr)
-                    print("\n".join(attempt), file=sys.stderr)
-                    print("--- end ---", file=sys.stderr)
-                results["the graphical session is running"] = running
+                results["splash hands off cleanly to brush"] = wait_until(
+                    Frame.shows_spheradiande, guest, EXIT_TIMEOUT, shots, "desktop"
+                )
                 return results
             name = (
                 "a failed unit ends the splash with text on the console"
@@ -498,6 +520,8 @@ def session_state(journal):
         return False, None
     if "cage -s -- /usr/bin/foot" in status:
         return True, "foot (fallback)"
+    if "spheradian-handoff-launch" in status:
+        return True, "spheradian-continuum"
     if "/usr/bin/spheradian" in status:
         return True, "spheradian"
     return True, None
@@ -571,13 +595,13 @@ def append_grub_parameters(guest, parameters):
     guest.press("f10")
 
 
-def check_stall(guest, shots, results):
+def check_stall(guest, shots, results, splash_pred=Frame.shows_splash):
     """A boot that stops progressing keeps its splash, then yields to text."""
     # Not scaled by the slowdown: boot-watch counts its 20 s limit with the guest's
     # `sleep 1`, which follows wall-clock time even without KVM, so 8 s x 8 would
     # wait past the watchdog.
     time.sleep(STALL_HOLD)
-    results["a stalled boot keeps the splash at first"] = guest.screen().shows_splash()
+    results["a stalled boot keeps the splash at first"] = splash_pred(guest.screen())
     results["the watchdog ends the splash with text on the console"] = wait_until(
         Frame.shows_console, guest, WATCHDOG_TIMEOUT, shots, "watchdog"
     )

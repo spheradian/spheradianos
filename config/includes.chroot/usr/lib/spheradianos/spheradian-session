@@ -1,6 +1,8 @@
 #!/bin/sh
-# Launch Spheradian inside a minimal Wayland kiosk (cage), falling back to a
-# flat Wayland terminal (foot) if Vulkan/GL is unavailable or spheradian fails.
+# Launch the single Wayland kiosk compositor (cage) running the unified real-time
+# 3D boot (`spheradian-boot-3d`, Frame-0 synced audio) directly into the real
+# `brush` shell inside `foot` (/etc/xdg/foot/foot.ini). Never launches the legacy
+# Matrix demo unless explicitly requested with `spheradian.demo=1`.
 set -eu
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -9,19 +11,14 @@ chmod 700 "$XDG_RUNTIME_DIR"
 
 export WLR_NO_HARDWARE_CURSORS=1
 
-# Trigger arrival audio simultaneously with compositor launch so Unfold hits on frame 0.
-if [ -x /usr/lib/spheradianos/spheradian-boot-audio ]; then
-	/usr/lib/spheradianos/spheradian-boot-audio >/dev/null 2>&1 &
-fi
-
-fallback=0
-if [ ! -x /usr/bin/spheradian ]; then
-	fallback=1
-elif grep -qw 'spheradian\.fallback=1' /proc/cmdline 2>/dev/null; then
-	fallback=1
-fi
-
-if [ "$fallback" -eq 0 ]; then
+if [ -x /usr/lib/spheradianos/spheradian-handoff-launch ] && ! grep -qw 'spheradian\.fallback=1' /proc/cmdline 2>/dev/null && ! grep -qw 'spheradian\.demo=1' /proc/cmdline 2>/dev/null; then
+	status=0
+	cage -d -s -- /usr/lib/spheradianos/spheradian-handoff-launch || status=$?
+	if [ "$status" -eq 0 ]; then
+		exit 0
+	fi
+	echo "spheradian-session: continuum handoff exited with status $status, falling back to foot" >&2
+elif grep -qw 'spheradian\.demo=1' /proc/cmdline 2>/dev/null && [ -x /usr/bin/spheradian ]; then
 	set -- --spawn=foot
 	if grep -qw 'spheradian\.motion=reduced' /proc/cmdline 2>/dev/null; then
 		set -- "$@" --reduced-motion

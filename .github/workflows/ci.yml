@@ -38,6 +38,8 @@ jobs:
             auto/clean \
             scripts/*.sh \
             config/includes.chroot/usr/lib/spheradianos/spheradian-session \
+            config/includes.chroot/usr/lib/spheradianos/plymouth-handoff \
+            config/includes.chroot/usr/lib/spheradianos/spheradian-handoff-launch \
             config/includes.chroot/usr/lib/spheradianos/spheradian-boot-audio \
             config/includes.chroot/usr/lib/spheradianos/test-journal \
             config/includes.chroot/usr/lib/spheradianos/boot-watch \

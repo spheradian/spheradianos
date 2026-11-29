@@ -1,0 +1,43 @@
+#!/bin/sh
+# Inside single cage compositor:
+#   1. Hold pure obsidian #050810 (< 2 ms) while wgpu initializes Vulkan/Lavapipe.
+#   2. Run the ONE unified real-time 3D GPU boot animation (`spheradian-boot-3d`)
+#      with exact Frame-0 synchronized procedural audio, ending in a smooth dissolve
+#      into `#050810`.
+#   3. Hand off directly into the real `brush` shell inside `foot` (Atmosphere B
+#      #050810 canvas — ZERO simulated desktop, ZERO Matrix demo).
+set -eu
+
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+BOOT3D="/usr/lib/spheradianos/spheradian-boot-3d"
+BRIDGE="/usr/lib/spheradianos/spheradian-continuum-bridge"
+SIG="$RUNTIME/spheradian-boot-settled"
+
+if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/null; then
+	rm -f "$SIG"
+	if [ -x "$BRIDGE" ]; then
+		"$BRIDGE" --orb >/dev/null 2>&1 &
+	fi
+	if [ -x "$BOOT3D" ]; then
+		"$BOOT3D" --handoff-signal "$SIG" >/dev/null 2>&1 &
+		BOOT_PID=$!
+		i=0
+		while [ "$i" -lt 140 ]; do
+			if [ -e "$SIG" ]; then
+				break
+			fi
+			if ! kill -0 "$BOOT_PID" 2>/dev/null; then
+				break
+			fi
+			sleep 0.05
+			i=$((i + 1))
+		done
+		rm -f "$SIG"
+	fi
+fi
+
+# Launch the real SpheradianOS shell (`brush`) inside `foot` (no simulated desktop).
+if [ -x /usr/bin/brush ]; then
+	exec /usr/bin/foot /usr/bin/brush --login
+fi
+exec /usr/bin/foot

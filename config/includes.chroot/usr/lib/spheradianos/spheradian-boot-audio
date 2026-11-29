@@ -1,9 +1,41 @@
 #!/bin/sh
-# Stream procedural boot arrival audio without blocking the graphical session (ADR-005).
+# Stream procedural boot audio without blocking the graphical session (ADR-005).
+#
+# Modes:
+#   --early : Invoked at sysinit.target (spheradian-boot-audio-early.service) as soon as
+#             udev probes the audio device, streaming the full awakening score starting
+#             immediately (skipping the silent pre-wake lead-in) so sound accompanies the
+#             real-time 3D boot from its very first second through sphere entry & arrival.
+#   default : Invoked by spheradian-session or console mode; skips if --early already ran.
 set -eu
+
+EARLY_MODE=0
+if [ "${1:-}" = "--early" ]; then
+	EARLY_MODE=1
+fi
 
 if grep -qwE 'spheradian\.(audio|splash)=off' /proc/cmdline 2>/dev/null; then
 	exit 0
+fi
+
+STATE_DIR="/run/spheradian-boot-audio"
+EARLY_MARK="$STATE_DIR/early-started"
+
+if [ "$EARLY_MODE" -eq 0 ] && [ -e "$EARLY_MARK" ]; then
+	exit 0
+fi
+
+# In --early mode, udev may still be loading snd_hda_intel; poll quickly (20 ms, up to 3 s)
+# so audio begins the exact moment the kernel audio device appears.
+if [ "$EARLY_MODE" -eq 1 ]; then
+	i=0
+	while [ "$i" -lt 150 ]; do
+		if [ -r /proc/asound/cards ] && ! grep -q 'no soundcards' /proc/asound/cards 2>/dev/null; then
+			break
+		fi
+		sleep 0.02
+		i=$((i + 1))
+	done
 fi
 
 # Zero-delay exit-0 skip when no audio hardware is present (e.g. headless CI).
@@ -37,31 +69,46 @@ if [ -r /proc/sys/kernel/random/boot_id ]; then
 	[ -n "$SIG" ] || SIG="2026"
 fi
 
+if [ "$EARLY_MODE" -eq 1 ]; then
+	mkdir -p "$STATE_DIR" 2>/dev/null || true
+	: >"$EARLY_MARK" 2>/dev/null || true
+fi
+
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PLAYER="none"
 
-# Prefer direct ALSA (aplay) for zero-delay boot playback before WirePlumber
+stream_pcm() {
+	if [ "$EARLY_MODE" -eq 1 ]; then
+		# Stream full procedural symphony starting at t=1.0 s (T_IGNITE crystal chime +
+		# deep harmonic pad immediately, ascending shimmer, Resolve riser on sphere entry,
+		# Unfold chord on SpheradianDE arrival).
+		"$SYNTH" --mode full --signature "$SIG" --variant "$VARIANT" |
+			dd bs=176400 skip=1 2>/dev/null
+	else
+		"$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT"
+	fi
+}
+
+# Prefer direct ALSA (aplay -B 50000 for 50 ms low-latency onset) before WirePlumber
 # finishes probing sinks; fall back to pw-play if PipeWire already holds ALSA.
 if command -v aplay >/dev/null 2>&1; then
 	PLAYER="aplay"
-	if ! "$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
-		aplay -q -f S16_LE -r 44100 -c 2 -t raw - >/dev/null 2>&1; then
+	if ! stream_pcm | aplay -q -B 50000 -f S16_LE -r 44100 -c 2 -t raw - >/dev/null 2>&1; then
 		if command -v pw-play >/dev/null 2>&1 && [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
 			PLAYER="pw-play"
-			"$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
-				pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
+			stream_pcm | pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
 		fi
 	fi
 elif command -v pw-play >/dev/null 2>&1 && [ -S "$XDG_RUNTIME_DIR/pipewire-0" ]; then
 	PLAYER="pw-play"
-	"$SYNTH" --mode arrival --signature "$SIG" --variant "$VARIANT" |
-		pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
+	stream_pcm | pw-play --raw --rate 44100 --channels 2 --format s16 - >/dev/null 2>&1 || true
 fi
 
-if [ -d /run/spheradian-boot-audio ]; then
-	printf '%s variant=%s player=%s\n' "$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)" "$VARIANT" "$PLAYER" \
-		>/run/spheradian-boot-audio/audio-ready 2>/dev/null || true
+if [ -d "$STATE_DIR" ]; then
+	printf '%s variant=%s player=%s early=%s\n' \
+		"$(cut -d' ' -f1 /proc/uptime 2>/dev/null || echo 0)" "$VARIANT" "$PLAYER" "$EARLY_MODE" \
+		>"$STATE_DIR/audio-ready" 2>/dev/null || true
 fi
-logger -t spheradian-boot-audio "audio-ready variant=$VARIANT player=$PLAYER" 2>/dev/null || true
+logger -t spheradian-boot-audio "audio-ready variant=$VARIANT player=$PLAYER early=$EARLY_MODE" 2>/dev/null || true
 
 exit 0

@@ -1,0 +1,121 @@
+{
+  "schema_version": "2.0",
+  "brand_wordmark": "SPHERADIAN",
+  "atmosphere": "B_obsidian_sapphire",
+  "description": "Shared real-time 3D visual continuity contract between SpheradianOS boot (Plymouth sapphire orb ignition -> wgpu 3D real-time awakening & camera entry into the sphere) and SpheradianDE (P0 2D Safe Mode and P1 Useful Sphere Mode). Deep obsidian + volumetric sapphire/ice-cyan lighting, zero Matrix aesthetics, zero simulated windows, WCAG AA/AAA contrast, zero motion sickness.",
+  "colors": {
+    "bg": {
+      "hex": "#050810",
+      "srgb": [5, 8, 16],
+      "linear_wgpu": [0.001518, 0.002428, 0.005182]
+    },
+    "bg_horizon": {
+      "hex": "#0A162B",
+      "srgb": [10, 22, 43],
+      "linear_wgpu": [0.003035, 0.008023, 0.024158]
+    },
+    "surface": {
+      "hex": "#0D1626",
+      "srgb": [13, 22, 38],
+      "linear_wgpu": [0.003955, 0.008023, 0.019382]
+    },
+    "border": {
+      "hex": "#263E63",
+      "srgb": [38, 62, 99],
+      "linear_wgpu": [0.019382, 0.048172, 0.124772]
+    },
+    "grid": {
+      "hex": "#1D3C66",
+      "srgb": [29, 60, 102],
+      "linear_wgpu": [0.012286, 0.045186, 0.132868]
+    },
+    "axis": {
+      "hex": "#3A7BD5",
+      "srgb": [58, 123, 213],
+      "linear_wgpu": [0.042311, 0.198069, 0.665387]
+    },
+    "sapphire_deep": {
+      "hex": "#0E3278",
+      "srgb": [14, 50, 120],
+      "linear_wgpu": [0.004391, 0.031896, 0.187821]
+    },
+    "sapphire_mid": {
+      "hex": "#2A7FFF",
+      "srgb": [42, 127, 255],
+      "linear_wgpu": [0.023153, 0.212231, 1.0]
+    },
+    "cyan_rim": {
+      "hex": "#7CE8FF",
+      "srgb": [124, 232, 255],
+      "linear_wgpu": [0.201556, 0.806952, 1.0]
+    },
+    "fg": {
+      "hex": "#EBF3FA",
+      "srgb": [235, 243, 250],
+      "linear_wgpu": [0.83077, 0.896269, 0.955973]
+    },
+    "fg_muted": {
+      "hex": "#8EA6C4",
+      "srgb": [142, 166, 196],
+      "linear_wgpu": [0.270498, 0.381326, 0.552011]
+    },
+    "accent": {
+      "hex": "#4EA8FF",
+      "srgb": [78, 168, 255],
+      "linear_wgpu": [0.076185, 0.391572, 1.0]
+    }
+  },
+  "sphere_3d": {
+    "outer_radius": 1.0,
+    "entry_camera_z": 5.2,
+    "interior_camera_pos": [0.0, 0.0, 0.0],
+    "interior_yaw_rad": 0.0,
+    "interior_pitch_rad": 0.0,
+    "entry_fov_deg": 52.0,
+    "transit_fov_peak_deg": 66.0,
+    "interior_fov_deg": 62.0,
+    "dome_radius": 14.0,
+    "dome_geodesic_subdivision": 2,
+    "dome_equator_segments": 96,
+    "acts_seconds": {
+      "coalesce_end": 0.95,
+      "calibrate_end": 1.55,
+      "enter_sphere_end": 2.75,
+      "settle_end": 3.25
+    }
+  },
+  "layout": {
+    "topbar": {
+      "height_px": 36,
+      "search_pill_width_px": 280,
+      "search_pill_height_px": 24
+    },
+    "minimap_2d": {
+      "anchor": "bottom-right",
+      "margin_px": 18,
+      "width_fraction": 0.165,
+      "min_width_px": 184,
+      "max_width_px": 240,
+      "aspect_ratio": 1.55
+    },
+    "origin_marker": {
+      "position": "center",
+      "handoff_opacity": 0.24
+    }
+  },
+  "phases_seconds": {
+    "presence_end": 0.45,
+    "awaken_end": 1.8,
+    "organize_end": 3.2,
+    "signature_start": 0.6,
+    "signature_end": 2.4
+  },
+  "accessibility": {
+    "wcag_contrast_target": "AAA",
+    "max_loop_frequency_hz": 0.65,
+    "zero_camera_roll": true,
+    "reduced_motion_cmdline": "spheradian.motion=reduced",
+    "verbose_cmdline": "plymouth.enable=0",
+    "handoff_status_token": "spheradian-ready"
+  }
+}
