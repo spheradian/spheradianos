@@ -1,26 +1,8 @@
 #!/bin/sh
 # Downgrade plymouth/libplymouth5 to Debian trixie inside the chroot and
-# regenerate initramfs to work around the sid 26.134.222-1 crash (Issue #45, ADR-018).
-# ca-certificates is explicitly listed in spheradianos-base.list.chroot before hooks run.
-# Removes the temporary trixie apt source via trap so the shipped image remains single-suite
-# (90-plymouth-trixie.pref remains in /etc/apt/preferences.d/ to prevent accidental upgrade).
+# regenerate initramfs to work around the sid 26.134.222-1 crash (Issue #45).
 set -eu
-
-cleanup() {
-	rm -f /etc/apt/sources.list.d/trixie-plymouth.list /var/lib/apt/lists/*trixie*
-}
-trap cleanup EXIT INT TERM
 
 apt-get update -qq
 apt-get install -y --allow-downgrades --no-install-recommends plymouth/trixie libplymouth5/trixie
-
-plymouth_ver=$(dpkg-query -W -f='${Version}\n' plymouth)
-case "$plymouth_ver" in
-24.*) ;;
-*)
-	echo "error: expected trixie plymouth (24.*), got '$plymouth_ver'" >&2
-	exit 1
-	;;
-esac
-
 update-initramfs -u

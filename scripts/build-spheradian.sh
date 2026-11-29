@@ -10,7 +10,7 @@ set -eu
 cd "$(dirname "$0")/.."
 
 SPHERADIAN_REPO="${SPHERADIAN_REPO:-https://github.com/spheradian/spheradian.git}"
-SPHERADIAN_SHA="${SPHERADIAN_SHA:-07695dbca54aa62d505a41feff049adc49073134}"
+SPHERADIAN_SHA="${SPHERADIAN_SHA:-687d092934d29a3f1562df9b5616457c184ac886}"
 # Rust toolchain on the image's Debian release, pinned by digest.
 BUILD_IMAGE="${SPHERADIAN_BUILD_IMAGE:-docker.io/library/rust:1.100.0-trixie@sha256:ebc54bef33ec8f9a5cd05799366010f35efbb73b354fb4f2cb086ec6b9460ef5}"
 OUT="config/includes.chroot/usr/bin/spheradian"

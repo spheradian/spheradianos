@@ -1,7 +1,7 @@
-# Pin plymouth and libplymouth5 to trixie while keeping the rest of the system on sid
-# (Issue #45, ADR-018). Priority > 1000 ensures trixie wins over newer sid versions, and
+# Pin plymouth packages to trixie while keeping the rest of the system on sid
+# (Issue #45). Priority > 1000 ensures trixie wins over newer sid versions, and
 # -1 prevents any other trixie package from being selected.
-Package: plymouth libplymouth5
+Package: plymouth plymouth-themes plymouth-label libplymouth5
 Pin: release n=trixie
 Pin-Priority: 1001
 

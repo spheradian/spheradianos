@@ -9,8 +9,7 @@ chmod 700 "$XDG_RUNTIME_DIR"
 
 export WLR_NO_HARDWARE_CURSORS=1
 
-# Trigger arrival audio once on graphical boot (spheradian-boot-audio.service is
-# gated to ConditionKernelCommandLine=spheradian.session=console so only one runs).
+# Trigger arrival audio simultaneously with compositor launch so Unfold hits on frame 0.
 if [ -x /usr/lib/spheradianos/spheradian-boot-audio ]; then
 	/usr/lib/spheradianos/spheradian-boot-audio >/dev/null 2>&1 &
 fi

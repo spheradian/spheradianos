@@ -40,14 +40,6 @@ fi
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PLAYER="none"
 
-# Atomic once-per-boot guard so boot audio never double-plays.
-LOCK_DIR="/run/spheradian-boot-audio/.played"
-if [ -w /run/spheradian-boot-audio ]; then
-	mkdir "$LOCK_DIR" 2>/dev/null || exit 0
-elif [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
-	mkdir "$XDG_RUNTIME_DIR/spheradian-boot-audio.played" 2>/dev/null || exit 0
-fi
-
 # Prefer direct ALSA (aplay) for zero-delay boot playback before WirePlumber
 # finishes probing sinks; fall back to pw-play if PipeWire already holds ALSA.
 if command -v aplay >/dev/null 2>&1; then

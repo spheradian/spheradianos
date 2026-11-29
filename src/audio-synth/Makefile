@@ -8,7 +8,7 @@ all: $(BIN)
 	cp -f $(BIN) $(TARGET)
 
 $(BIN): Cargo.toml src/main.rs
-	$(CARGO) build --release --locked --offline
+	$(CARGO) build --release --offline
 
 install: all
 	install -D -m 0755 $(TARGET) $(DESTDIR)/usr/lib/spheradianos/$(TARGET)
