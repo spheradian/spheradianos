@@ -14,7 +14,7 @@ command -v podman >/dev/null 2>&1 || {
 }
 
 tmp_dir=$(mktemp -d)
-trap 'rm -rf "$tmp_dir"' EXIT INT TERM
+trap 'podman unshare rm -rf "$tmp_dir" 2>/dev/null || rm -rf "$tmp_dir"' EXIT INT TERM
 
 cp -r src/continuum-bridge/. "$tmp_dir/"
 rm -rf "$tmp_dir/target"

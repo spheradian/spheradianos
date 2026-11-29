@@ -103,8 +103,16 @@ jobs:
                   if src != "registry+https://github.com/rust-lang/crates.io-index":
                       sys.exit(f"Disallowed crate source for {pkg['name']}: {src}")
                   lic = pkg.get("license") or ""
-                  tokens = [t.strip("() ") for t in lic.replace(" OR ", "|").replace(" AND ", "|").replace("/", "|").split("|") if t.strip()]
-                  if not tokens or not any(t in allowed for t in tokens):
+                  ok = any(
+                      all(
+                          term.strip("() ") in allowed
+                          for term in branch.replace("/", " AND ").split(" AND ")
+                          if term.strip()
+                      )
+                      for branch in lic.split(" OR ")
+                      if branch.strip()
+                  )
+                  if not ok:
                       sys.exit(f"Disallowed or missing license for {pkg['name']}: {lic!r}")
           print("All locked Rust dependencies verified (crates.io + OSS licenses).")
           PY

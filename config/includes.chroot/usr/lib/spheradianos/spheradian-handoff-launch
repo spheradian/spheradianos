@@ -52,6 +52,9 @@ if ! grep -qwE 'spheradian\.splash=off|plymouth\.enable=0' /proc/cmdline 2>/dev/
 			i=$((i + 1))
 		done
 		rm -f "$SIG"
+		if [ -s "$RUNTIME/boot-3d.log" ]; then
+			logger -t spheradian-boot-3d -f "$RUNTIME/boot-3d.log" 2>/dev/null || true
+		fi
 	fi
 fi
 
