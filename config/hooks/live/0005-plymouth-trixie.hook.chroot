@@ -30,6 +30,9 @@ esac
 
 # Keep this version through every later apt run of the build, including the
 # binary stage, so the initramfs and the root file system carry the same plymouth.
+# The hold also ships in the image (ADR-018, section 2.4).
+# TODO(#45): drop the hold, the pin and this hook once sid ships a plymouth whose
+# script plugin no longer dereferences a NULL console viewer.
 apt-mark hold plymouth libplymouth5
 
 update-initramfs -u
