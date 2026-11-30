@@ -12,7 +12,7 @@ Status: **draft for review, pre-implementation**. Nothing described here exists 
 
 ## 1. Vision
 
-> **Proposed amendment:** [ADR-019](adr/ADR-019-planisphere-first-and-seamless-arrival.md) changes where the boot ends: the sphere is the universe of workspaces and unrolls into the chart of the galaxy you arrive in. The last boot frame is the first desktop frame, and the sound ends at the same instant (ADR-019 §5.3 and §5.4).
+> **Proposed amendment:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) changes where the boot ends: the sphere unrolls into the desktop of the workspace you arrive in. The last boot frame is the first desktop frame, and the sound ends at the same instant (ADR-019 §5.3 and §5.4).
 
 Spheradian is a sphere: windows live on its surface, trust domains are regions of it, and the Mini-Globe shows it from outside. The boot experience is the **first appearance of that same sphere**, and the desktop is where it ends up. The boot is not an intro video placed in front of the desktop; it is the desktop assembling itself.
 

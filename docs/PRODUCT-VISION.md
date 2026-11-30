@@ -44,7 +44,7 @@ The microVM option is a proposal to evaluate in M5, not a decision. Until M5, no
 
 ## 5. Two presentations, one design
 
-> **Proposed change:** [ADR-019](adr/ADR-019-planisphere-first-and-seamless-arrival.md) makes Planisphere the default desktop. The sphere becomes the universe of workspaces, and working inside it becomes an experimental option.
+> **Proposed change:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) makes a fixed workstation desktop the default. The sphere lives in its transitions and in the boot arrival, and working inside the sphere becomes an experimental option.
 
 | | Sphere | Planisphere (ADR-015) |
 |---|---|---|

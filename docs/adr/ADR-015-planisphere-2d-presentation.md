@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
-> **Proposed amendment:** [ADR-019](ADR-019-planisphere-first-and-seamless-arrival.md) makes Planisphere the default desktop and gives the sphere the role of the universe of workspaces.
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the 2D presentation a fixed workstation desktop and the default; the sphere moves into the transitions.
 
 ## 1. Executive Summary
 

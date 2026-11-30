@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
-> **Proposed amendment:** [ADR-019](ADR-019-planisphere-first-and-seamless-arrival.md) moves the seamless boot arrival (visual and sound) back into M2, and the immersive Sphere out of it.
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the fixed desktop the M2 target, moves the seamless boot arrival (visual and sound) back into M2, and moves the immersive Sphere out of it.
 
 ## 1. Executive Summary
 
