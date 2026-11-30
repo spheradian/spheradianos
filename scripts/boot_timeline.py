@@ -10,7 +10,7 @@ Visual tokens and 3D camera/dome parameters are governed by the single source of
 Two seamlessly linked stages:
   Stage 0 — Plymouth (early initramfs/kernel boot over DRM/KMS):
     Renders the exact volumetric sapphire 3D sphere at camera z = 3.80 (FOV 52 deg),
-    subtle orbital meridian rings, crisp SPHERADIAN wordmark, and 6 honest systemd
+    subtle orbital meridian rings, and 6 honest systemd
     readiness capsules (hollow -> filled). On `spheradian-ready`, converges to the
     exact Frame 0 pose of the real-time wgpu 3D engine so handoff has zero flash/jump.
 
@@ -36,7 +36,6 @@ CONTRACT_PATH = (
 )
 CONTRACT = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
 
-BRAND_WORDMARK = CONTRACT["brand_wordmark"]  # "SPHERADIAN"
 ATMOSPHERE = CONTRACT["atmosphere"]  # "B_obsidian_sapphire"
 
 # --- Shared Palette (Atmosphere B: deep obsidian + volumetric sapphire/ice-cyan) ---
@@ -218,13 +217,6 @@ def readiness_opacity(t, ready=False):
     return smooth(0.35, 0.95, t)
 
 
-def wordmark_opacity(t, ready=False):
-    """Crisp 'SPHERADIAN' wordmark during Plymouth boot; stays visible into wgpu Act I."""
-    if ready:
-        return 0.92
-    return 0.92 * smooth(SIGNATURE_START, SIGNATURE_START + 0.55, t)
-
-
 # --- Stage 1 (Real-Time wgpu 3D) Camera & Scene State -------------------------
 
 
@@ -246,7 +238,6 @@ def camera_3d_state(t, reduced_motion=False):
             "veil_alpha": 0.0,
             "dome_alpha": 1.0,
             "hud_alpha": 1.0,
-            "wordmark_alpha": 0.0,
             "settled": True,
         }
 
@@ -280,9 +271,6 @@ def camera_3d_state(t, reduced_motion=False):
     # Ergonomic P0/P1 HUD anchors (top context bar + persistent 2D minimap) settle in Act IV.
     hud_alpha = smootherstep(ACT3_ENTER_SPHERE_END - 0.15, ACT4_SETTLE_END, t)
 
-    # Wordmark visible in Act I, smoothly gone before entering the sphere.
-    wordmark_alpha = 0.92 * (1.0 - smooth(ACT1_COALESCE_END - 0.1, ACT2_CALIBRATE_END, t))
-
     return {
         "cam_z": cam_z,
         "fov_deg": fov_deg,
@@ -291,7 +279,6 @@ def camera_3d_state(t, reduced_motion=False):
         "veil_alpha": veil_alpha,
         "dome_alpha": dome_alpha,
         "hud_alpha": hud_alpha,
-        "wordmark_alpha": wordmark_alpha,
         "settled": t >= ACT4_SETTLE_END,
     }
 
@@ -304,7 +291,6 @@ def still_frame():
         "ring_opacity": 0.85,
         "aura_opacity": 0.95,
         "readiness_opacity": 0.95,
-        "wordmark_opacity": 0.92,
     }
 
 
@@ -316,7 +302,6 @@ def handoff_frame():
         "ring_opacity": 0.85,
         "aura_opacity": 0.95,
         "readiness_opacity": 0.0,
-        "wordmark_opacity": 0.92,
     }
 
 

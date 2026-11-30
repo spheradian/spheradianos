@@ -37,8 +37,12 @@ TIMES = [
 
 
 class ContractAndAccessibility(unittest.TestCase):
-    def test_wordmark_uses_clean_spheradian_without_os_suffix(self):
-        self.assertEqual(timeline.BRAND_WORDMARK, "SPHERADIAN")
+    def test_boot_draws_no_wordmark(self):
+        # The sphere is the identity; a flat name over the lit scene was removed.
+        self.assertNotIn("brand_wordmark", timeline.CONTRACT)
+        self.assertFalse(hasattr(timeline, "wordmark_opacity"))
+        self.assertNotIn("wordmark_alpha", timeline.camera_3d_state(1.0))
+        self.assertNotIn("wordmark_opacity", timeline.still_frame())
         self.assertEqual(timeline.ATMOSPHERE, "B_obsidian_sapphire")
 
     def test_background_matches_atmosphere_b_obsidian_contract(self):
@@ -66,12 +70,11 @@ class Stage0PlymouthIgnition(unittest.TestCase):
         # R=1.0 at z=5.2, FOV=52 deg => apparent diameter ~40% of viewport height
         self.assertTrue(0.18 < frac < 0.24)
 
-    def test_early_ready_clears_readiness_capsules_and_preserves_wordmark_for_wgpu(self):
+    def test_early_ready_clears_readiness_capsules(self):
         h = timeline.handoff_frame()
         self.assertEqual(timeline.orb_opacity(0.8, ready=True), h["orb_opacity"])
         self.assertEqual(timeline.ring_opacity(0.8, ready=True), h["ring_opacity"])
         self.assertEqual(timeline.readiness_opacity(0.8, ready=True), 0.0)
-        self.assertAlmostEqual(timeline.wordmark_opacity(0.8, ready=True), 0.92)
 
     def test_slow_boot_enters_calm_reversible_breath_wcag_safe(self):
         late = 600.0
@@ -88,7 +91,6 @@ class Stage1RealTime3DCameraEntry(unittest.TestCase):
         self.assertAlmostEqual(s0["cam_z"], timeline.ENTRY_CAMERA_Z, places=5)
         self.assertAlmostEqual(s0["fov_deg"], timeline.ENTRY_FOV_DEG, places=5)
         self.assertAlmostEqual(s0["orb_alpha"], 1.0, places=5)
-        self.assertAlmostEqual(s0["wordmark_alpha"], 0.92, places=5)
         self.assertEqual(s0["dome_alpha"], 0.0)
         self.assertEqual(s0["hud_alpha"], 0.0)
         self.assertFalse(s0["settled"])

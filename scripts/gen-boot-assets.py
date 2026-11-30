@@ -9,7 +9,6 @@ scripts from config/includes.chroot/usr/share/spheradianos/boot-handoff.json:
                       filaments, crisp specular glass highlight, and Fresnel rim
   - ring-back.png   : far arc of 3D-tilted orbital gimbal rings (Z behind orb)
   - ring-front.png  : near arc of 3D-tilted orbital gimbal rings (Z in front of orb)
-  - wordmark.png    : crisp geometric "SPHERADIAN" wordmark (#EBF3FA, WCAG AAA)
   - seg-pending.png : hollow readiness capsule (systemd milestone pending)
   - seg-ready.png   : filled luminous sapphire capsule (milestone complete)
 
@@ -297,94 +296,6 @@ def make_capsule_png(width: int, height: int, filled: bool) -> bytes:
     return bytes(buf)
 
 
-# Crisp geometric stroke font on a 5x7 grid for "SPHERADIAN" (zero external font deps).
-GLYPHS = {
-    "S": (
-        ((1, 0), (4, 0)),
-        ((0, 1), (1, 0)),
-        ((0, 1), (0, 2.5)),
-        ((0, 2.5), (4, 4.0)),
-        ((4, 4.0), (4, 6)),
-        ((4, 6), (3, 7)),
-        ((0, 7), (3, 7)),
-    ),
-    "P": (
-        ((0, 0), (0, 7)),
-        ((0, 0), (3.2, 0)),
-        ((3.2, 0), (4, 1)),
-        ((4, 1), (4, 2.8)),
-        ((4, 2.8), (3.2, 3.6)),
-        ((0, 3.6), (3.2, 3.6)),
-    ),
-    "H": (((0, 0), (0, 7)), ((4, 0), (4, 7)), ((0, 3.5), (4, 3.5))),
-    "E": (((0, 0), (0, 7)), ((0, 0), (4, 0)), ((0, 3.5), (3.2, 3.5)), ((0, 7), (4, 7))),
-    "R": (
-        ((0, 0), (0, 7)),
-        ((0, 0), (3.2, 0)),
-        ((3.2, 0), (4, 1)),
-        ((4, 1), (4, 2.7)),
-        ((4, 2.7), (3.2, 3.5)),
-        ((0, 3.5), (3.2, 3.5)),
-        ((2.2, 3.5), (4, 7)),
-    ),
-    "A": (((0, 7), (2, 0)), ((2, 0), (4, 7)), ((0.8, 4.6), (3.2, 4.6))),
-    "D": (
-        ((0, 0), (0, 7)),
-        ((0, 0), (2.6, 0)),
-        ((2.6, 0), (4, 1.5)),
-        ((4, 1.5), (4, 5.5)),
-        ((4, 5.5), (2.6, 7)),
-        ((0, 7), (2.6, 7)),
-    ),
-    "I": (((0.8, 0), (3.2, 0)), ((2, 0), (2, 7)), ((0.8, 7), (3.2, 7))),
-    "N": (((0, 7), (0, 0)), ((0, 0), (4, 7)), ((4, 7), (4, 0))),
-    " ": (),
-}
-
-
-def _seg_dist(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
-    vx, vy = bx - ax, by - ay
-    l2 = vx * vx + vy * vy
-    if l2 <= 1e-6:
-        return math.hypot(px - ax, py - ay)
-    t = _clamp01(((px - ax) * vx + (py - ay) * vy) / l2)
-    return math.hypot(px - (ax + t * vx), py - (ay + t * vy))
-
-
-def make_wordmark_png(text: str = tl.BRAND_WORDMARK, scale: float = 2.6) -> tuple[int, int, bytes]:
-    """Crisp anti-aliased uppercase geometric 'SPHERADIAN' wordmark (#EBF3FA, WCAG AAA)."""
-    pad_x = 8
-    pad_y = 6
-    adv = int(round(9.4 * scale))
-    glyph_h = int(round(7.0 * scale))
-    width = pad_x * 2 + max(1, len(text) - 1) * adv + int(round(4.5 * scale))
-    height = pad_y * 2 + glyph_h
-    stroke = 0.55 * scale
-    buf = bytearray(width * height * 4)
-
-    segs = []
-    for idx, ch in enumerate(text):
-        ox = pad_x + idx * adv
-        for (x0, y0), (x1, y1) in GLYPHS.get(ch, ()):
-            segs.append((ox + x0 * scale, pad_y + y0 * scale, ox + x1 * scale, pad_y + y1 * scale))
-
-    cr, cg, cb = tl.COLOR_FG
-    for y in range(height):
-        for x in range(width):
-            best = 999.0
-            for ax, ay, bx, by in segs:
-                if x < min(ax, bx) - stroke - 3 or x > max(ax, bx) + stroke + 3:
-                    continue
-                d = _seg_dist(x + 0.5, y + 0.5, ax, ay, bx, by)
-                if d < best:
-                    best = d
-            cov = _clamp01((stroke - best + 0.7) / 1.4)
-            if cov > 0.0:
-                i = (y * width + x) * 4
-                buf[i : i + 4] = bytes((cr, cg, cb, int(round(cov * 255.0))))
-    return width, height, bytes(buf)
-
-
 def build_animated_script() -> str:
     """Plymouth Stage 0: Pure obsidian `#050810` curtain (single unified 3D animation).
 
@@ -491,16 +402,6 @@ ring_front_sprite = Sprite(rf);
 ring_front_sprite.SetPosition(CX - rf.GetWidth() / 2, CY - rf.GetHeight() / 2, 13);
 ring_front_sprite.SetOpacity(0.88);
 
-wm_raw = Image("wordmark.png");
-wm_scale = H / 720.0;
-if (wm_scale < 0.85) wm_scale = 0.85;
-if (wm_scale > 2.2) wm_scale = 2.2;
-wm_w = Math.Int(wm_raw.GetWidth() * wm_scale);
-wm_h = Math.Int(wm_raw.GetHeight() * wm_scale);
-wm_sprite = Sprite(wm_raw.Scale(wm_w, wm_h));
-wm_sprite.SetPosition(CX - wm_w / 2, Math.Int(H * 0.785) - wm_h / 2, 18);
-wm_sprite.SetOpacity(0.92);
-
 seg_img = Image("seg-ready.png");
 seg_w = seg_img.GetWidth();
 seg_h = seg_img.GetHeight();
@@ -522,7 +423,6 @@ def theme_files() -> dict[str, bytes]:
     orb = make_orb_png(192)
     ring_back = make_orbital_ring_half_png(224, front_half=False)
     ring_front = make_orbital_ring_half_png(224, front_half=True)
-    wm_w, wm_h, wordmark = make_wordmark_png(tl.BRAND_WORDMARK, scale=2.6)
     seg_pending = make_capsule_png(28, 7, filled=False)
     seg_ready = make_capsule_png(28, 7, filled=True)
 
@@ -552,7 +452,6 @@ def theme_files() -> dict[str, bytes]:
         "spheradian/orb.png": encode_png(192, 192, orb),
         "spheradian/ring-back.png": encode_png(224, 224, ring_back),
         "spheradian/ring-front.png": encode_png(224, 224, ring_front),
-        "spheradian/wordmark.png": encode_png(wm_w, wm_h, wordmark),
         "spheradian/seg-pending.png": encode_png(28, 7, seg_pending),
         "spheradian/seg-ready.png": encode_png(28, 7, seg_ready),
         "spheradian/spheradian.script": build_animated_script().encode(),

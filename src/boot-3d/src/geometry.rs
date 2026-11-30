@@ -5,7 +5,6 @@
 //!   - 3D tilted orbital gimbal rings (true depth-occluded 3D ribbons)
 //!   - 3D icosahedral geodesic interior dome + calibrated equatorial horizon + cardinal anchors
 //!   - 3D volumetric depth motes for physical camera-entry parallax
-//!   - Screen-space 2D HUD geometry (SPHERADIAN wordmark + P0/P1 top context bar + 2D minimap)
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Vec3};
@@ -33,13 +32,6 @@ pub struct MoteVertex {
     pub center: [f32; 3],
     pub offset: [f32; 2],
     pub size: f32,
-    pub color: [f32; 4],
-}
-
-#[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
-pub struct HudVertex {
-    pub pos: [f32; 2], // NDC [-1, 1]
     pub color: [f32; 4],
 }
 
@@ -335,146 +327,3 @@ pub fn build_depth_motes(count: usize, max_radius: f32) -> (Vec<MoteVertex>, Vec
     }
     (verts, indices)
 }
-
-// --- Screen-Space 2D HUD & Geometric Wordmark Builder -------------------------
-
-fn px_to_ndc(x: f32, y: f32, w: f32, h: f32) -> [f32; 2] {
-    [(x / w) * 2.0 - 1.0, 1.0 - (y / h) * 2.0]
-}
-
-type GlyphSegment = ((f32, f32), (f32, f32));
-
-#[allow(clippy::too_many_arguments)]
-fn push_thick_segment(
-    verts: &mut Vec<HudVertex>,
-    ax: f32,
-    ay: f32,
-    bx: f32,
-    by: f32,
-    half_thick: f32,
-    w: f32,
-    h: f32,
-    color: [f32; 4],
-) {
-    let dx = bx - ax;
-    let dy = by - ay;
-    let len = (dx * dx + dy * dy).sqrt();
-    if len < 1e-4 {
-        return;
-    }
-    let nx = -dy / len * half_thick;
-    let ny = dx / len * half_thick;
-    let p0 = px_to_ndc(ax + nx, ay + ny, w, h);
-    let p1 = px_to_ndc(ax - nx, ay - ny, w, h);
-    let p2 = px_to_ndc(bx - nx, by - ny, w, h);
-    let p3 = px_to_ndc(bx + nx, by + ny, w, h);
-    verts.push(HudVertex { pos: p0, color });
-    verts.push(HudVertex { pos: p1, color });
-    verts.push(HudVertex { pos: p2, color });
-    verts.push(HudVertex { pos: p0, color });
-    verts.push(HudVertex { pos: p2, color });
-    verts.push(HudVertex { pos: p3, color });
-}
-
-fn glyph_segments(ch: char) -> &'static [GlyphSegment] {
-    match ch {
-        'S' => &[
-            ((1.0, 0.0), (4.0, 0.0)),
-            ((0.0, 1.0), (1.0, 0.0)),
-            ((0.0, 1.0), (0.0, 2.5)),
-            ((0.0, 2.5), (4.0, 4.0)),
-            ((4.0, 4.0), (4.0, 6.0)),
-            ((4.0, 6.0), (3.0, 7.0)),
-            ((0.0, 7.0), (3.0, 7.0)),
-        ],
-        'P' => &[
-            ((0.0, 0.0), (0.0, 7.0)),
-            ((0.0, 0.0), (3.2, 0.0)),
-            ((3.2, 0.0), (4.0, 1.0)),
-            ((4.0, 1.0), (4.0, 2.8)),
-            ((4.0, 2.8), (3.2, 3.6)),
-            ((0.0, 3.6), (3.2, 3.6)),
-        ],
-        'H' => &[
-            ((0.0, 0.0), (0.0, 7.0)),
-            ((4.0, 0.0), (4.0, 7.0)),
-            ((0.0, 3.5), (4.0, 3.5)),
-        ],
-        'E' => &[
-            ((0.0, 0.0), (0.0, 7.0)),
-            ((0.0, 0.0), (4.0, 0.0)),
-            ((0.0, 3.5), (3.2, 3.5)),
-            ((0.0, 7.0), (4.0, 7.0)),
-        ],
-        'R' => &[
-            ((0.0, 0.0), (0.0, 7.0)),
-            ((0.0, 0.0), (3.2, 0.0)),
-            ((3.2, 0.0), (4.0, 1.0)),
-            ((4.0, 1.0), (4.0, 2.7)),
-            ((4.0, 2.7), (3.2, 3.5)),
-            ((0.0, 3.5), (3.2, 3.5)),
-            ((2.2, 3.5), (4.0, 7.0)),
-        ],
-        'A' => &[
-            ((0.0, 7.0), (2.0, 0.0)),
-            ((2.0, 0.0), (4.0, 7.0)),
-            ((0.8, 4.6), (3.2, 4.6)),
-        ],
-        'D' => &[
-            ((0.0, 0.0), (0.0, 7.0)),
-            ((0.0, 0.0), (2.6, 0.0)),
-            ((2.6, 0.0), (4.0, 1.5)),
-            ((4.0, 1.5), (4.0, 5.5)),
-            ((4.0, 5.5), (2.6, 7.0)),
-            ((0.0, 7.0), (2.6, 7.0)),
-        ],
-        'I' => &[
-            ((0.8, 0.0), (3.2, 0.0)),
-            ((2.0, 0.0), (2.0, 7.0)),
-            ((0.8, 7.0), (3.2, 7.0)),
-        ],
-        'N' => &[
-            ((0.0, 7.0), (0.0, 0.0)),
-            ((0.0, 0.0), (4.0, 7.0)),
-            ((4.0, 7.0), (4.0, 0.0)),
-        ],
-        _ => &[],
-    }
-}
-
-/// Build the geometric "SPHERADIAN" wordmark matching Plymouth's exact coordinates.
-pub fn build_wordmark_hud(width: f32, height: f32, alpha: f32) -> Vec<HudVertex> {
-    let mut verts = Vec::new();
-    if alpha <= 0.005 {
-        return verts;
-    }
-    let text = "SPHERADIAN";
-    let wm_scale = (height / 720.0).clamp(0.85, 2.2) * 2.6;
-    let adv = 9.4 * wm_scale;
-    let total_w = (text.len() - 1) as f32 * adv + 4.5 * wm_scale;
-    let glyph_h = 7.0 * wm_scale;
-    let x0 = width * 0.5 - total_w * 0.5;
-    let y0 = height * 0.785 - glyph_h * 0.5;
-    let half_stroke = 0.55 * wm_scale;
-    // #EBF3FA linear
-    let color = [0.831, 0.896, 0.956, alpha];
-
-    for (idx, ch) in text.chars().enumerate() {
-        let ox = x0 + (idx as f32) * adv;
-        for &((ax, ay), (bx, by)) in glyph_segments(ch) {
-            push_thick_segment(
-                &mut verts,
-                ox + ax * wm_scale,
-                y0 + ay * wm_scale,
-                ox + bx * wm_scale,
-                y0 + by * wm_scale,
-                half_stroke,
-                width,
-                height,
-                color,
-            );
-        }
-    }
-    verts
-}
-
