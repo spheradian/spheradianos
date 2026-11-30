@@ -9,12 +9,10 @@ use std::sync::Arc;
 use wgpu::util::DeviceExt;
 
 use crate::geometry::{
-    build_depth_motes, build_geodesic_dome, build_icosphere, build_orbital_ring,
-    build_wordmark_hud, HudVertex, LineVertex, MeshVertex, MoteVertex,
+    build_depth_motes, build_geodesic_dome, build_icosphere, build_orbital_ring, LineVertex,
+    MeshVertex, MoteVertex,
 };
 use crate::timeline::{SceneState, DOME_RADIUS};
-
-const MAX_HUD_VERTS: usize = 8192;
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Pod, Zeroable)]
@@ -42,7 +40,6 @@ pub struct BootRenderer {
     ring_pipeline: wgpu::RenderPipeline,
     dome_pipeline: wgpu::RenderPipeline,
     mote_pipeline: wgpu::RenderPipeline,
-    hud_pipeline: wgpu::RenderPipeline,
 
     orb_vb: wgpu::Buffer,
     orb_ib: wgpu::Buffer,
@@ -58,8 +55,6 @@ pub struct BootRenderer {
     mote_vb: wgpu::Buffer,
     mote_ib: wgpu::Buffer,
     mote_index_count: u32,
-
-    hud_vb: wgpu::Buffer,
 }
 
 impl BootRenderer {
@@ -181,12 +176,6 @@ impl BootRenderer {
             ],
         };
 
-        let hud_layout = wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<HudVertex>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Vertex,
-            attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4],
-        };
-
         let backdrop_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("backdrop"),
             layout: Some(&pipeline_layout),
@@ -306,28 +295,6 @@ impl BootRenderer {
             cache: None,
         });
 
-        let hud_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("hud"),
-            layout: Some(&pipeline_layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_hud"),
-                buffers: &[Some(hud_layout)],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_hud"),
-                targets: &color_alpha,
-                compilation_options: Default::default(),
-            }),
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: depth_none,
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        });
-
         // Build procedural 3D meshes
         let (orb_verts, orb_idx) = build_icosphere(4);
         let orb_vb = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -380,13 +347,6 @@ impl BootRenderer {
             usage: wgpu::BufferUsages::INDEX,
         });
 
-        let hud_vb = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("hud-vb"),
-            size: (MAX_HUD_VERTS * std::mem::size_of::<HudVertex>()) as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-
         Self {
             device,
             queue,
@@ -401,7 +361,6 @@ impl BootRenderer {
             ring_pipeline,
             dome_pipeline,
             mote_pipeline,
-            hud_pipeline,
             orb_vb,
             orb_ib,
             orb_index_count: orb_idx.len() as u32,
@@ -413,7 +372,6 @@ impl BootRenderer {
             mote_vb,
             mote_ib,
             mote_index_count: mote_idx.len() as u32,
-            hud_vb,
         }
     }
 
@@ -460,16 +418,6 @@ impl BootRenderer {
         };
         self.queue
             .write_buffer(&self.globals_buffer, 0, bytemuck::bytes_of(&globals));
-
-        // Build ONLY the SPHERADIAN wordmark (zero simulated desktop HUD chrome!)
-        let mut hud_verts = build_wordmark_hud(w, h, state.wordmark_alpha);
-        if hud_verts.len() > MAX_HUD_VERTS {
-            hud_verts.truncate(MAX_HUD_VERTS);
-        }
-        if !hud_verts.is_empty() {
-            self.queue
-                .write_buffer(&self.hud_vb, 0, bytemuck::cast_slice(&hud_verts));
-        }
 
         let mut encoder = self
             .device
@@ -542,13 +490,6 @@ impl BootRenderer {
                 pass.set_vertex_buffer(0, self.ring_vb.slice(..));
                 pass.set_index_buffer(self.ring_ib.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..self.ring_index_count, 0, 0..1);
-            }
-
-            // 6. Crisp 2D HUD anchors & wordmark
-            if !hud_verts.is_empty() {
-                pass.set_pipeline(&self.hud_pipeline);
-                pass.set_vertex_buffer(0, self.hud_vb.slice(..));
-                pass.draw(0..hud_verts.len() as u32, 0..1);
             }
         }
 
