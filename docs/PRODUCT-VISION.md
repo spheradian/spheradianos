@@ -44,6 +44,8 @@ The microVM option is a proposal to evaluate in M5, not a decision. Until M5, no
 
 ## 5. Two presentations, one design
 
+> **Proposed change:** [ADR-019](adr/ADR-019-planisphere-first-and-seamless-arrival.md) makes Planisphere the default desktop. The sphere becomes the universe of workspaces, and working inside it becomes an experimental option.
+
 | | Sphere | Planisphere (ADR-015) |
 |---|---|---|
 | Renderer | `wgpu` (Vulkan or GL/GLES 3.x) | Smithay's GLES 2 renderer, or the Pixman CPU renderer |

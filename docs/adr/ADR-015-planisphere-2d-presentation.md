@@ -8,6 +8,8 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
+> **Proposed amendment:** [ADR-019](ADR-019-planisphere-first-and-seamless-arrival.md) makes Planisphere the default desktop and gives the sphere the role of the universe of workspaces.
+
 ## 1. Executive Summary
 
 Machines that cannot run the 3D sphere currently fall back to a terminal (`foot` in `cage`, ADR-007). ADR-009 ends its downgrade chain at a "flat fallback session". Both treat 2D as a failure state. The vision ([PRODUCT-VISION.md](../PRODUCT-VISION.md)) requires the opposite: someone on an old laptop or a Raspberry Pi 3 should still feel they are using something new.
