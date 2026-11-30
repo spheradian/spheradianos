@@ -58,7 +58,7 @@ We decide:
   - the transitions: which ones exist, their timing budgets, and their rules;
   - the end of the boot sequence: visual, sound, input, failure, and reduced motion;
   - how the seam and the transitions are measured;
-  - amendments to ADR-009, ADR-014, ADR-015, ADR-016, `BOOT-EXPERIENCE.md`, and `PRODUCT-VISION.md`.
+  - amendments to ADR-005, ADR-007, ADR-009, ADR-014, ADR-015, ADR-016, `BOOT-EXPERIENCE.md`, `BOOT-CONTINUUM.md`, and `PRODUCT-VISION.md`.
 - **Out of scope:**
   - pixel-level design of the desktop, tuned in `spheradian/spheradian`;
   - the boot's earlier acts, Ignition to Sphere Entry, which keep their design;
@@ -106,7 +106,7 @@ Rules, each with a test (§5.4):
 
 1. **The action happens at frame 0.** The new workspace or window has focus and receives input from the first frame. The motion only shows the change that already happened.
 2. **Interruptible at any frame.** A new action cancels the running transition and starts from the current on-screen state, never from the end of the old one.
-3. **No transition is longer than 180 ms**, except the boot arrival, which any input skips.
+3. **No transition is longer than 180 ms**, except the boot arrival, which any input skips. Its closing cross-fade is 150–250 ms when it ends normally, and exactly 150 ms (100 ms under reduced motion) when it ends early by a skip, an alert or a failure.
 4. **No idle animation.** When nothing changes, nothing is drawn. The only idle frames are damage-driven updates of visible state: the clock once a minute, and a status item (network, battery, updates) when its value actually changes.
 5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition in this table is a single-frame cut. To keep the change visible, the destination (the workspace number or the window's taskbar slot) gets a static outline that stays until the next input, with no motion, so removing it never needs a timer frame. The boot arrival is the only exception: it keeps the 100 ms cross-fade of §5.3, because a cut there would be the seam this ADR removes.
 6. **Cheap on every renderer.** Paths are 2D transforms of surfaces the compositor already has (translation, scale, a perspective tilt), so they run on Smithay's GLES 2 renderer. On Pixman, transitions without perspective fall back to translation and scale.
@@ -121,7 +121,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
   1. Until the compositor's first frame, Plymouth owns the screen and shows the obsidian `#050810` curtain (`BOOT-EXPERIENCE.md` §5, ADR-002), and `boot-watch` keeps reporting failures as text. The compositor then takes the display in the mode already set, with no second modeset, following `BOOT-EXPERIENCE.md` §5 (`plymouth deactivate`, then `plymouth quit --retain-splash` after its first frame). Its first boot-layer frame is that same curtain colour, and the Ignition act starts from it. The compositor renders the real desktop underneath from the start, so the session is ready before the show ends.
   2. The compositor itself starts the boot animation as a separate process, so a crash in the show cannot take the session down (ADR-009). The animation draws on a compositor-provided boot layer above the desktop. Only this process can reach that layer (§7).
   3. The compositor gives the animation the timeline's origin and `T_arrive`, both on `CLOCK_MONOTONIC` and derived from page-flip (vblank) timestamps, not from process start.
-  4. The animation converges geometrically on the desktop, and over the last 150–250 ms the compositor cross-fades from the boot layer to the desktop, so residual differences between renderers are never seen as a cut. There is no blank frame, no colour hold, and no second modeset.
+  4. The animation converges geometrically on the desktop, and over the last 150–250 ms of a normal arrival (exactly 150 ms for an early ending, §5.2 rule 3) the compositor cross-fades from the boot layer to the desktop, so residual differences between renderers are never seen as a cut. There is no blank frame, no colour hold, and no second modeset.
 - **Timing is earned, not fixed.** The acts before the final one loop while the system is not ready (`BOOT-EXPERIENCE.md` §6.2). The final act (entry, unroll and cross-fade, about 1.8 s, tuned by ear) starts when the compositor reports the desktop ready to present. No minimum display time is added.
 - **The sound ends at `T_arrive`.**
   - The arrival chord lands on the release, at the start of the unroll. Its decay reaches silence (at or below −60 dBFS) at `T_arrive`, so no tail continues into the desktop. Today's 0.65 s of sound after the picture ends is removed.
@@ -158,6 +158,7 @@ Each item is an automated test unless marked otherwise.
 | Modifiers survive the skip | Shift-down skips the arrival and stays held; `a` typed after `T_arrive` reaches the focused window as `A` | Compositor input log |
 | A crashed boot layer leaves no gap | The boot client is killed (`SIGKILL`) mid-arrival: no blank or held frame, and the desktop is fully shown within 150 ms ± 20 ms (100 ms ± 20 ms under reduced motion) | Compositor test build: recorded frames |
 | No stray input events | After a held key, pointer button, controller button, or touch skips the arrival, the desktop receives neither its release nor any repeat or motion. A scroll gesture that skips the arrival delivers none of its later steps | Compositor input log |
+| Only the session locks and asks for passwords | An application cannot bind `ext-session-lock-v1`, and a fake lock screen drawn by an application cannot cover the domain chrome or the alert band. Keys pressed before the real lock surface or an authentication prompt is fully visible reach no client, and later keys reach it in order | Compositor test build: protocol test, recorded frames and input log |
 | No client surface can hide trust | A fullscreen client, a layer-shell surface at the `overlay` or `top` layer, an `xdg_popup` or subsurface that extends past its window, and a custom cursor that each draw a fake taskbar, title strip, or domain seal all fail to cover the compositor's domain edge, title strip or alert band, and `Super` reveals the real title strip above it, even while the client holds a keyboard-shortcuts inhibitor or a pointer or keyboard grab | Compositor test build: recorded frames, next to the ADR-015 §7 anti-spoofing tests |
 | A stalled boot client cannot hold input | With the boot animation stopped (`SIGSTOP`) during the arrival, an injected key press still completes the arrival within 150 ms, and the boot client never holds keyboard or pointer focus | Compositor input test |
 | Chrome cannot pass for a domain | Every chrome, brand and state colour is at least ΔE₀₀ 20 (CIEDE2000) from every trust-domain colour, and every domain colour is at least ΔE₀₀ 20 from every other one | Unit test over the design tokens |
@@ -208,6 +209,10 @@ Each item is an automated test unless marked otherwise.
 ## 7. Security and Compliance
 
 - Title strips, window footers, the system alert band and the boot layer are compositor-owned surfaces. Applications cannot draw over them or imitate them.
+- **Screen locker and authentication prompts are session components, not applications.**
+  - Only the locker started by the session may bind `ext-session-lock-v1`. Authentication prompts (the polkit agent) are started by the session as well.
+  - While locked, the lock surface covers every client surface and the domain chrome, which would otherwise reveal what is open. The alert band stays above it, because it is compositor-drawn and shows no user data.
+  - The rule of §5.3 applies to both: keys reach a locker or a prompt only from its first fully visible frame, so a password is never typed into something the user has not seen.
 - **No client surface sits above trust information.** The title strips, footers, domain edges and the alert band are drawn above every client surface: windows, popups, subsurfaces, cursors, and every layer-shell layer. Applications may bind layer-shell only at the `background` and `bottom` layers. `top` and `overlay` are reserved for the session's own shell components. Client cursor images are limited to 64 × 64 logical pixels.
 - Fullscreen does not remove trust information. The domain edge and the alert band stay on screen, and the title strip and taskbar can be revealed over the window at any time (§5.1). A fullscreen client cannot draw over any of them.
 - **How only the boot animation reaches the boot layer.**
