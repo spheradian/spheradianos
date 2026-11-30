@@ -105,9 +105,7 @@
   "phases_seconds": {
     "presence_end": 0.45,
     "awaken_end": 1.8,
-    "organize_end": 3.2,
-    "signature_start": 0.6,
-    "signature_end": 2.4
+    "organize_end": 3.2
   },
   "accessibility": {
     "wcag_contrast_target": "AAA",

@@ -85,8 +85,6 @@ IGNITE_END = PRESENCE_END
 AWAKEN_END = float(CONTRACT["phases_seconds"]["awaken_end"])  # 1.80
 GATHER_END = AWAKEN_END
 ORGANIZE_END = float(CONTRACT["phases_seconds"]["organize_end"])  # 3.20
-SIGNATURE_START = float(CONTRACT["phases_seconds"]["signature_start"])  # 0.60
-SIGNATURE_END = float(CONTRACT["phases_seconds"]["signature_end"])  # 2.40
 
 
 # --- Sphere Angular Size Match (Plymouth <-> wgpu Frame 0) --------------------
