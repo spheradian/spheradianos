@@ -117,7 +117,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
 - **The boot's sphere unrolls into the desktop.** After the camera crosses the membrane, the dome does not dissolve into an empty colour. It unrolls into the desktop of the workspace you arrive in: the last session's workspace after a restart, or workspace 1 on first boot.
 - **The arrival frame.** `T_arrive` is the instant at which motion stops and the desktop is interactive. The frame shown at `T_arrive` **is** the first frame of the desktop, not an imitation of it.
 - **One owner of the seam.** The compositor (`spheradian`, the M2 Smithay session) owns the clock, the arrival frame, and the final crossover:
-  1. The compositor starts first and renders the real desktop underneath from the start. The session is ready before the show ends.
+  1. Until the compositor's first frame, Plymouth owns the screen and shows the obsidian `#050810` curtain (`BOOT-EXPERIENCE.md` §5, ADR-002), and `boot-watch` keeps reporting failures as text. The compositor then takes the display in the mode already set, with no second modeset, following `BOOT-EXPERIENCE.md` §5 (`plymouth deactivate`, then `plymouth quit --retain-splash` after its first frame). Its first boot-layer frame is that same curtain colour, and the Ignition act starts from it. The compositor renders the real desktop underneath from the start, so the session is ready before the show ends.
   2. The compositor itself starts the boot animation as a separate process, so a crash in the show cannot take the session down (ADR-009). The animation draws on a compositor-provided boot layer above the desktop. Only this process can reach that layer (§7).
   3. The compositor gives the animation the timeline's origin and `T_arrive`, both on `CLOCK_MONOTONIC` and derived from page-flip (vblank) timestamps, not from process start.
   4. The animation converges geometrically on the desktop, and over the last 150–250 ms the compositor cross-fades from the boot layer to the desktop, so residual differences between renderers are never seen as a cut. There is no blank frame, no colour hold, and no second modeset.
@@ -146,6 +146,7 @@ Each item is an automated test unless marked otherwise.
 
 | What | Pass when | How |
 |---|---|---|
+| No seam from Plymouth to the boot layer | Between Plymouth's last curtain frame and the boot layer's first frame there is no blank frame, no mode change, and no frame that is not the `#050810` curtain | Same frame capture, starting at the KMS switch |
 | No seam at the boot arrival | No blank or held frame between the release and `T_arrive` + 500 ms. The pixel difference across each step of the cross-fade is not larger than the largest difference between consecutive frames in the 200 ms before it | CI: the compositor's test build records every presented buffer. Reference hardware: DRM CRCs per vblank (`debugfs`), where the driver supports them |
 | The arrival frame is the desktop | The frame at `T_arrive` matches an independently rendered first desktop frame within ±2/255 per channel | Golden comparison in the compositor's test build |
 | Sound and picture end together | The audio envelope reaches −60 dBFS within ±20 ms of `T_arrive`. The chord's onset is within ±20 ms of the release frame. Both are far tighter than broadcast detectability (ITU-R BT.1359: sound early by more than about 45 ms, or late by more than about 125 ms) | QEMU with a captured audio device (`-audiodev wav`) and frame timestamps from the compositor log; on hardware, a loopback capture |
@@ -164,7 +165,7 @@ Each item is an automated test unless marked otherwise.
 | Transitions never block input | A key injected on the frame a transition starts is delivered to the new target in that same frame | Compositor input test |
 | Transitions are interruptible | A second action during a transition starts from the current on-screen state, with no jump | Golden frames around the interruption |
 | Transitions stay within budget | Each transition presents its last frame within its §5.2 budget, with no dropped frame on the reference machines | Page-flip timestamps |
-| Still means still | Over 60 s without input or status change, the only frames presented are the clock updates (at most 2, depending on where the minute boundary falls) (ADR-014) | Frame counter |
+| Still means still | Over 60 s without input, with the network, battery and update sources held constant by the test, the only frames presented are the clock updates (at most 2, depending on where the minute boundary falls) (ADR-014) | Frame counter |
 | Reduced motion is a cut | Under `spheradian.motion=reduced`, each §5.2 transition reaches its end state in the next presented frame, and the destination outline does not move and is removed only by the next input | Recorded frames |
 | People do not notice the seam (manual) | In usability round 1, people are asked: "Did you notice the moment the startup ended and the desktop began?" | ADR-016 protocol |
 | Motion does not cost time (manual) | In usability round 1, task times with transitions on and with reduced motion do not differ | ADR-016 protocol |
