@@ -106,8 +106,8 @@ Rules, each with a test (§5.4):
 1. **The action happens at frame 0.** The new workspace or window has focus and receives input from the first frame. The motion only shows the change that already happened.
 2. **Interruptible at any frame.** A new action cancels the running transition and starts from the current on-screen state, never from the end of the old one.
 3. **No transition is longer than 180 ms**, except the boot arrival, which any input skips.
-4. **Zero frames when still.** No idle animation anywhere on the desktop.
-5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition becomes an instant change (a single-frame cut, or a cross-fade of at most 100 ms where a cut would hide the change).
+4. **No idle animation.** When nothing changes, nothing is drawn. The only idle frames are damage-driven updates of visible state: the clock once a minute, and a status item (network, battery, updates) when its value actually changes.
+5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition in this table is a single-frame cut. To keep the change visible, the destination (the workspace number or the window's taskbar slot) gets a static outline for one second, with no motion. The boot arrival is the only exception: it keeps the 100 ms cross-fade of §5.3, because a cut there would be the seam this ADR removes.
 6. **Cheap on every renderer.** Paths are 2D transforms of surfaces the compositor already has (translation, scale, a perspective tilt), so they run on Smithay's GLES 2 renderer. On Pixman, transitions without perspective fall back to translation and scale.
 
 ### 5.3 The boot arrival
@@ -133,7 +133,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
   - **Consumed means the whole input, for every kind of input.** For a key, a pointer button, a controller button, or a touch, the matching release, any auto-repeat, and any motion while held are dropped too, until that input is released. A scroll or axis event that skips the arrival is dropped with the rest of its gesture. No release without a press, no repeat stream, and no button still held reaches the desktop after `T_arrive`.
   - **Modifiers keep working.** If the skipping press is a modifier (Shift, Ctrl, Alt, AltGr, Super), only its press and release events are dropped. The compositor's keyboard state still counts it as held, and the focused window receives that modifier state, so Shift held through the skip still makes an `a` typed after `T_arrive` an `A`.
   - **The boot layer never takes focus.** It receives no keyboard, pointer or controller focus at any time. During the arrival the compositor handles every input event itself: it skips the arrival, or opens the details view on `Esc`. A stalled or crashed boot client therefore can never hold input.
-- **Reduced motion.** A still frame of the sphere cross-fades into the arrival frame in 100 ms, the same limit as §5.2 rule 5. If sound is enabled, only a short chord plays, and its decay also ends at `T_arrive`.
+- **Reduced motion.** A still frame of the sphere cross-fades into the arrival frame in 100 ms, the the one exception named in §5.2 rule 5. If sound is enabled, only a short chord plays, and its decay also ends at `T_arrive`.
 - **Every tier ends the same way.** On tier 3 the earlier acts are the `wgpu` 3D animation; on tier 2 they are the 2D sequence. The arrival frame is always the desktop drawn by its own renderer, so the ending is identical on every machine.
 - **System alerts stay on top.** The system alert band (§5.1) is stacked above the boot layer. An alert raised during the arrival also ends it at once, through the same 150 ms cross-fade, so the alert is seen in context on the desktop.
 - **Failure.** There are two kinds, and each has its own path:
@@ -158,11 +158,13 @@ Each item is an automated test unless marked otherwise.
 | No stray input events | After a held key, pointer button, controller button, or touch skips the arrival, the desktop receives neither its release nor any repeat or motion. A scroll gesture that skips the arrival delivers none of its later steps | Compositor input log |
 | Fullscreen cannot hide trust | A fullscreen client that draws a fake taskbar, title strip, or domain seal does not cover the compositor's domain edge or the alert band, and `Super` reveals the real title strip above it | Compositor test build: recorded frames, next to the ADR-015 §7 anti-spoofing tests |
 | A stalled boot client cannot hold input | With the boot animation stopped (`SIGSTOP`) during the arrival, an injected key press still completes the arrival within 150 ms, and the boot client never holds keyboard or pointer focus | Compositor input test |
+| No other process can take the boot connection | A same-user process that is not the compositor fails to `ptrace` the boot client and fails `pidfd_getfd(2)` on its socket during the arrival | Integration test on the image |
 | Only the boot animation reaches the boot layer | A second client, started during the arrival, does not see the boot-layer global and cannot bind it. After `T_arrive` the layer is destroyed and the global is gone for every client | Compositor protocol test, next to the ADR-015 §7 anti-spoofing tests |
 | Transitions never block input | A key injected on the frame a transition starts is delivered to the new target in that same frame | Compositor input test |
 | Transitions are interruptible | A second action during a transition starts from the current on-screen state, with no jump | Golden frames around the interruption |
 | Transitions stay within budget | Each transition presents its last frame within its §5.2 budget, with no dropped frame on the reference machines | Page-flip timestamps |
-| Still means still | Zero frames presented over 60 s without input (ADR-014) | Frame counter |
+| Still means still | Over 60 s without input or status change, the only frames presented are the clock updates (at most 2, depending on where the minute boundary falls) (ADR-014) | Frame counter |
+| Reduced motion is a cut | Under `spheradian.motion=reduced`, each §5.2 transition reaches its end state in the next presented frame, and the destination outline does not move | Recorded frames |
 | People do not notice the seam (manual) | In usability round 1, people are asked: "Did you notice the moment the startup ended and the desktop began?" | ADR-016 protocol |
 | Motion does not cost time (manual) | In usability round 1, task times with transitions on and with reduced motion do not differ | ADR-016 protocol |
 
@@ -205,8 +207,9 @@ Each item is an automated test unless marked otherwise.
 - **How only the boot animation reaches the boot layer.**
   - The compositor starts the boot animation itself. It hands the process one end of a socket pair as its Wayland connection (the `WAYLAND_SOCKET` mechanism of libwayland), so the process never connects through the public socket.
   - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it. Peer credentials (`SO_PEERCRED`) are not used, because a client with the same user ID would pass them.
+  - **No other process can take the connection.** A same-user process could otherwise copy the boot client's socket with `pidfd_getfd(2)` or attach to it with `ptrace`. The image sets `kernel.yama.ptrace_scope = 1`, so only an ancestor (the compositor) may do either, and the boot client makes itself non-dumpable (`PR_SET_DUMPABLE` = 0) as its first action.
   - The layer can be bound once. It is destroyed at `T_arrive`, or when the process exits or crashes, and the global is removed with it.
-  - §5.4 tests all three points.
+  - §5.4 tests all four points.
 - The anti-spoofing tests of ADR-015 §7 apply to every title strip and to the alert band.
 - The audio scheduler runs unprivileged and outside the compositor's critical path, as in ADR-005. A late or failing sound is skipped and never blocks the arrival.
 
