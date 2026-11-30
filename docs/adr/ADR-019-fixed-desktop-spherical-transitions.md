@@ -1,7 +1,7 @@
 # ADR-019: A Fixed Workstation Desktop, Spherical Transitions, and a Seamless Boot Arrival
 
 **Date:** 2026-11-30  
-**Status:** Proposed  
+**Status:** Proposed. Acceptance requires open question 6 (brand colour versus `IsolatedApp`) to be resolved and the §5.4 colour-distance test to pass.  
 **Author:** Senior Software Architect  
 **Approver:** Fábio Mendes (`mendsec`)  
 **Confidence:** Medium  
@@ -193,6 +193,8 @@ Each item is an automated test unless marked otherwise.
     - "Minimal Planisphere" becomes "the fixed desktop with workspaces and the transitions of §5.2".
     - The seamless boot arrival (visual and sound) moves back into M2 from M3.
     - The immersive Sphere leaves M2.
+  - **ADR-005:** The boot sound ends at `T_arrive` and is scheduled by the device's reported output delay, not from the moment the player is spawned (§5.3).
+  - **ADR-007:** The `cage` hand-off stays as it is, with its known gap, until the M2 compositor owns the boot layer and the seam.
   - **ADR-009:** Render levels apply to the boot animation and the experimental Sphere.
   - **ADR-014:** The "Session RAM, Sphere" budget applies only to the experimental presentation. The Planisphere budget becomes the default session budget.
   - **`BOOT-EXPERIENCE.md`:** §1 (the viewer arrives in the desktop of a workspace, not inside the sphere), §3 (the Unfold row), §5 (the compositor owns the seam), and §12 (the B4 and B5 targets).
@@ -208,7 +210,7 @@ Each item is an automated test unless marked otherwise.
 - **How only the boot animation reaches the boot layer.**
   - The compositor starts the boot animation itself. It hands the process one end of a socket pair as its Wayland connection (the `WAYLAND_SOCKET` mechanism of libwayland), so the process never connects through the public socket.
   - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it. Peer credentials (`SO_PEERCRED`) are not used, because a client with the same user ID would pass them.
-  - **No other process can take the connection.** A same-user process could otherwise copy the boot client's socket with `pidfd_getfd(2)` or attach to it with `ptrace`. The image sets `kernel.yama.ptrace_scope = 1` in a `sysctl.d` file, so only an ancestor (the compositor) may do either, and `tests/test_distro_config.py` checks that file so the setting cannot silently regress. The boot binary is also installed execute-only (mode `0111`). The kernel marks a process non-dumpable at `exec` when its binary is not readable, so there is no window between `exec` and a later `prctl`. Setting `PR_SET_DUMPABLE` before `exec` would not help, because `exec` resets it. Holders of `CAP_SYS_PTRACE` are root-equivalent and outside this threat model.
+  - **No other process can take the connection.** A same-user process could otherwise copy the boot client's socket with `pidfd_getfd(2)` or attach to it with `ptrace`. The image **will set** `kernel.yama.ptrace_scope = 1` in a `sysctl.d` file, and `tests/test_distro_config.py` **will check** that file so the setting cannot silently regress. Neither exists yet; both are required before the boot layer ships in M2. With scope 1, only an ancestor may do either, and the boot client's ancestors are only init, the session unit and the compositor. The boot binary is also installed execute-only (mode `0111`). The kernel marks a process non-dumpable at `exec` when its binary is not readable, so there is no window between `exec` and a later `prctl`. Setting `PR_SET_DUMPABLE` before `exec` would not help, because `exec` resets it. Holders of `CAP_SYS_PTRACE` are root-equivalent and outside this threat model.
   - The layer can be bound once. It is destroyed at `T_arrive`, or when the process exits or crashes, and the global is removed with it.
   - §5.4 tests all four points.
 - The anti-spoofing tests of ADR-015 §7 apply to every title strip and to the alert band.
