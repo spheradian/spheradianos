@@ -55,6 +55,14 @@ class DistroConfigTests(unittest.TestCase):
         )
         self.assertTrue(pin_file.is_file())
         self.assertIn("Pin: release n=trixie", pin_file.read_text(encoding="utf-8"))
+        # The pin stops working once the hook removes the trixie source, and the
+        # binary stage's apt-get upgrade then reinstalled sid's plymouth in the
+        # shipped initramfs. Only a hold keeps the downgrade.
+        hook = (REPO_ROOT / "config" / "hooks" / "live" / "0005-plymouth-trixie.hook.chroot").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(hook, r"(?m)^apt-mark hold plymouth libplymouth5$")
+        self.assertLess(hook.index("apt-mark hold"), hook.index("update-initramfs -u"))
 
     def test_console_grade_fluidity_config_exists(self) -> None:
         zram_cfg = (
