@@ -4,6 +4,11 @@
 # ca-certificates is explicitly listed in spheradianos-base.list.chroot before hooks run.
 # Removes the temporary trixie apt source via trap so the shipped image remains single-suite
 # (90-plymouth-trixie.pref remains in /etc/apt/preferences.d/ to prevent accidental upgrade).
+#
+# The pin alone is not enough: once the trixie source is gone, the pinned version
+# is no longer available, and live-build's binary stage (chroot_archives binary
+# install) runs apt-get upgrade, which put sid 26.134.222-1 back and regenerated
+# the initramfs that ships on the ISO. A hold survives without the source.
 set -eu
 
 cleanup() {
@@ -22,5 +27,12 @@ case "$plymouth_ver" in
 	exit 1
 	;;
 esac
+
+# Keep this version through every later apt run of the build, including the
+# binary stage, so the initramfs and the root file system carry the same plymouth.
+# The hold also ships in the image (ADR-018, section 2.4).
+# TODO(#45): drop the hold, the pin and this hook once sid ships a plymouth whose
+# script plugin no longer dereferences a NULL console viewer.
+apt-mark hold plymouth libplymouth5
 
 update-initramfs -u
