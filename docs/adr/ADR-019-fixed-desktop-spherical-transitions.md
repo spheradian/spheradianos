@@ -40,7 +40,7 @@ We decide:
   | | Mean frame | p95 | CPU with no input, default settings | CPU with no input, reduced motion |
   |---|---:|---:|---:|---:|
   | Sphere (3D, default scene) | 2.03 ms | 4.63 ms | 23% of a core (code rain animates) | ~0.7% of a core |
-  | Planisphere (2D) | 0.38 ms | 0.77 ms | ~0.8% of a core | ~0.8% of a core |
+  | Planisphere (2D) | 0.38 ms | 0.77 ms | ~0.8% of a core | not measured (nothing animates by default) |
   | Dash (2.5D, provisional) | 1.26 ms | 3.92 ms | 27% of a core (core light animates) | 0%, no frames |
 
   Resident memory was ~106 MiB for both, set by the `wgpu` driver stack rather than by the scene. A presenter that runs all day and draws nothing when still is the one ADR-014 can afford.
