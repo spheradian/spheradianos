@@ -107,7 +107,7 @@ Rules, each with a test (§5.4):
 2. **Interruptible at any frame.** A new action cancels the running transition and starts from the current on-screen state, never from the end of the old one.
 3. **No transition is longer than 180 ms**, except the boot arrival, which any input skips.
 4. **No idle animation.** When nothing changes, nothing is drawn. The only idle frames are damage-driven updates of visible state: the clock once a minute, and a status item (network, battery, updates) when its value actually changes.
-5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition in this table is a single-frame cut. To keep the change visible, the destination (the workspace number or the window's taskbar slot) gets a static outline for one second, with no motion. The boot arrival is the only exception: it keeps the 100 ms cross-fade of §5.3, because a cut there would be the seam this ADR removes.
+5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition in this table is a single-frame cut. To keep the change visible, the destination (the workspace number or the window's taskbar slot) gets a static outline that stays until the next input, with no motion, so removing it never needs a timer frame. The boot arrival is the only exception: it keeps the 100 ms cross-fade of §5.3, because a cut there would be the seam this ADR removes.
 6. **Cheap on every renderer.** Paths are 2D transforms of surfaces the compositor already has (translation, scale, a perspective tilt), so they run on Smithay's GLES 2 renderer. On Pixman, transitions without perspective fall back to translation and scale.
 
 ### 5.3 The boot arrival
@@ -159,13 +159,13 @@ Each item is an automated test unless marked otherwise.
 | Fullscreen cannot hide trust | A fullscreen client that draws a fake taskbar, title strip, or domain seal does not cover the compositor's domain edge or the alert band, and `Super` reveals the real title strip above it | Compositor test build: recorded frames, next to the ADR-015 §7 anti-spoofing tests |
 | A stalled boot client cannot hold input | With the boot animation stopped (`SIGSTOP`) during the arrival, an injected key press still completes the arrival within 150 ms, and the boot client never holds keyboard or pointer focus | Compositor input test |
 | Chrome cannot pass for a domain | Every chrome, brand and state colour is at least ΔE₀₀ 20 (CIEDE2000) from every trust-domain colour, and every domain colour is at least ΔE₀₀ 20 from every other one | Unit test over the design tokens |
-| No other process can take the boot connection | A same-user process that is not the compositor fails to `ptrace` the boot client and fails `pidfd_getfd(2)` on its socket during the arrival | Integration test on the image |
+| No other process can take the boot connection | During the arrival, no process other than the compositor can obtain or attach to the boot client's connection | Integration test on the image |
 | Only the boot animation reaches the boot layer | A second client, started during the arrival, does not see the boot-layer global and cannot bind it. After `T_arrive` the layer is destroyed and the global is gone for every client | Compositor protocol test, next to the ADR-015 §7 anti-spoofing tests |
 | Transitions never block input | A key injected on the frame a transition starts is delivered to the new target in that same frame | Compositor input test |
 | Transitions are interruptible | A second action during a transition starts from the current on-screen state, with no jump | Golden frames around the interruption |
 | Transitions stay within budget | Each transition presents its last frame within its §5.2 budget, with no dropped frame on the reference machines | Page-flip timestamps |
 | Still means still | Over 60 s without input or status change, the only frames presented are the clock updates (at most 2, depending on where the minute boundary falls) (ADR-014) | Frame counter |
-| Reduced motion is a cut | Under `spheradian.motion=reduced`, each §5.2 transition reaches its end state in the next presented frame, and the destination outline does not move | Recorded frames |
+| Reduced motion is a cut | Under `spheradian.motion=reduced`, each §5.2 transition reaches its end state in the next presented frame, and the destination outline does not move and is removed only by the next input | Recorded frames |
 | People do not notice the seam (manual) | In usability round 1, people are asked: "Did you notice the moment the startup ended and the desktop began?" | ADR-016 protocol |
 | Motion does not cost time (manual) | In usability round 1, task times with transitions on and with reduced motion do not differ | ADR-016 protocol |
 
@@ -209,10 +209,10 @@ Each item is an automated test unless marked otherwise.
 - Fullscreen does not remove trust information. The domain edge and the alert band stay on screen, and the title strip and taskbar can be revealed over the window at any time (§5.1). A fullscreen client cannot draw over any of them.
 - **How only the boot animation reaches the boot layer.**
   - The compositor starts the boot animation itself. It hands the process one end of a socket pair as its Wayland connection (the `WAYLAND_SOCKET` mechanism of libwayland), so the process never connects through the public socket.
-  - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it. Peer credentials (`SO_PEERCRED`) are not used, because a client with the same user ID would pass them.
-  - **No other process can take the connection.** A same-user process could otherwise copy the boot client's socket with `pidfd_getfd(2)` or attach to it with `ptrace`. The image **will set** `kernel.yama.ptrace_scope = 1` in a `sysctl.d` file, and `tests/test_distro_config.py` **will check** that file so the setting cannot silently regress. Neither exists yet; both are required before the boot layer ships in M2. With scope 1, only an ancestor may do either, and the boot client's ancestors are only init, the session unit and the compositor. The boot binary is also installed execute-only (mode `0111`). The kernel marks a process non-dumpable at `exec` when its binary is not readable, so there is no window between `exec` and a later `prctl`. Setting `PR_SET_DUMPABLE` before `exec` would not help, because `exec` resets it. Holders of `CAP_SYS_PTRACE` are root-equivalent and outside this threat model.
+  - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it.
+  - **No other process can obtain or attach to that connection.** This is a requirement on the image, enforced by its configuration and covered by tests before the boot layer ships in M2. The threat analysis behind it belongs in the private security tracker, not in this public ADR.
   - The layer can be bound once. It is destroyed at `T_arrive`, or when the process exits or crashes, and the global is removed with it.
-  - §5.4 tests all four points.
+  - §5.4 tests all of these.
 - The anti-spoofing tests of ADR-015 §7 apply to every title strip and to the alert band.
 - The audio scheduler runs unprivileged and outside the compositor's critical path, as in ADR-005. A late or failing sound is skipped and never blocks the arrival.
 
