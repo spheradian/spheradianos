@@ -28,6 +28,7 @@ What "feels like a console" means in practice. These are the rules the UI and th
 3. **Suspend is the off switch.** Resume to the exact sphere, galaxy, and windows you left.
 4. **One input is enough.** Every action is reachable with a game controller alone, with a keyboard alone, and with a mouse alone. Pointer gestures are shortcuts, never the only way.
 5. **Fullscreen by default.** No window chrome to manage. Windows are places in the sphere (or regions of the Planisphere), not boxes to drag.
+   > **Proposed change:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) gives windows compositor-drawn title strips, because that is where trust is shown; fullscreen is one key away.
 6. **Calm when idle.** No continuous redraw when nothing changes. This also matters for battery and for old hardware.
 
 ## 4. Security between secureblue and Qubes OS

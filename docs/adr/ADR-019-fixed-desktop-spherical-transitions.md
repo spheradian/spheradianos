@@ -35,7 +35,7 @@ We decide:
 
 - **Adoption is a usability problem, not a rendering problem.** 3D desktops that got attention (cube workspace switchers, 3D window managers, VR desktops) were used for switching and showing off, not for working. Where the spatial metaphor survived, it survived as motion that explains a change, not as a surface to work on. ADR-016 already names daily usability as the historical risk.
 - **Time is the product.** A transition that delays input, or a view the user must steer before reaching a window, costs time on every use. Over a working day that cost is larger than any visual gain.
-- **The measured costs point the same way.** The Dash spike in `spheradian/spheradian` (`docs/spikes/dash-2.5d.md`, pending review) measured on one Intel iGPU, at the same window size and present mode:
+- **The measured costs point the same way.** These numbers are **provisional**. They come from the Dash spike in `spheradian/spheradian` (`docs/spikes/dash-2.5d.md`), which is not yet reviewed, and were measured on one Intel iGPU at the same window size and present mode. This ADR stays Proposed until the spike is reviewed and the numbers are repeated on the reference machines of ADR-014:
 
   | | Mean frame | p95 | Idle CPU, no input |
   |---|---:|---:|---:|
@@ -118,7 +118,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
 - **The arrival frame.** `T_arrive` is the instant at which motion stops and the desktop is interactive. The frame shown at `T_arrive` **is** the first frame of the desktop, not an imitation of it.
 - **One owner of the seam.** The compositor (`spheradian`, the M2 Smithay session) owns the clock, the arrival frame, and the final crossover:
   1. The compositor starts first and renders the real desktop underneath from the start. The session is ready before the show ends.
-  2. The boot animation runs as a client on a compositor-provided boot layer above the desktop. It stays a separate process, so a crash in the show cannot take the session down (ADR-009).
+  2. The compositor itself starts the boot animation as a separate process, so a crash in the show cannot take the session down (ADR-009). The animation draws on a compositor-provided boot layer above the desktop. Only this process can reach that layer (§7).
   3. The compositor gives the animation the timeline's origin and `T_arrive`, both on `CLOCK_MONOTONIC` and derived from page-flip (vblank) timestamps, not from process start.
   4. The animation converges geometrically on the desktop, and over the last 150–250 ms the compositor cross-fades from the boot layer to the desktop, so residual differences between renderers are never seen as a cut. There is no blank frame, no colour hold, and no second modeset.
 - **Timing is earned, not fixed.** The acts before the final one loop while the system is not ready (`BOOT-EXPERIENCE.md` §6.2). The final act (entry, unroll and cross-fade, about 1.8 s, tuned by ear) starts when the compositor reports the desktop ready to present. No minimum display time is added.
@@ -126,7 +126,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
   - The arrival chord lands on the release, at the start of the unroll. Its decay reaches silence (at or below −60 dBFS) at `T_arrive`, so no tail continues into the desktop. Today's 0.65 s of sound after the picture ends is removed.
   - The synth schedules samples using the output delay the device reports (ALSA `snd_pcm_delay`, or PipeWire's latency), not from the moment the process was spawned.
   - If the audio output is not ready at least one output latency before the final act starts, the boot sound is **skipped whole**. It never starts late or in the middle of a phrase.
-- **Input during the arrival.** Any key, button or pointer press skips to `T_arrive`. The picture cross-fades to the desktop and the sound fades out over the same 150 ms, so both still end together. The press is then delivered to the desktop.
+- **Input during the arrival.** Any key, button or pointer press skips to `T_arrive`. The picture cross-fades to the desktop and the sound fades out over the same 150 ms, so both still end together. The skipping press is **consumed**: it is never delivered to the desktop, because the user could not see what was under it. Input reaches the desktop only after `T_arrive`.
 - **Reduced motion.** A still frame of the sphere cross-fades into the arrival frame in 300 ms. If sound is enabled, only a short chord plays, and its decay also ends at `T_arrive`.
 - **Every tier ends the same way.** On tier 3 the earlier acts are the `wgpu` 3D animation; on tier 2 they are the 2D sequence. The arrival frame is always the desktop drawn by its own renderer, so the ending is identical on every machine.
 - **Failure.** If the boot layer crashes, stalls, or misses `T_arrive` by more than one frame, the compositor cross-fades to the desktop at once and fades the sound over the same interval. `BOOT-EXPERIENCE.md` §7 still applies: a failure in the boot chain ends in readable text.
@@ -140,7 +140,8 @@ Each item is an automated test unless marked otherwise.
 | No seam at the boot arrival | No blank or held frame between the release and `T_arrive` + 500 ms. The pixel difference across each step of the cross-fade is not larger than the largest difference between consecutive frames in the 200 ms before it | CI: the compositor's test build records every presented buffer. Reference hardware: DRM CRCs per vblank (`debugfs`), where the driver supports them |
 | The arrival frame is the desktop | The frame at `T_arrive` matches an independently rendered first desktop frame within ±2/255 per channel | Golden comparison in the compositor's test build |
 | Sound and picture end together | The audio envelope reaches −60 dBFS within ±20 ms of `T_arrive`. The chord's onset is within ±20 ms of the release frame. Both are far tighter than broadcast detectability (ITU-R BT.1359: sound early by more than about 45 ms, or late by more than about 125 ms) | QEMU with a captured audio device (`-audiodev wav`) and frame timestamps from the compositor log; on hardware, a loopback capture |
-| Skipping is clean | After an injected key press, picture and sound both end within 150 ms ± 20 ms | Same capture |
+| Skipping is clean | After an injected key press, picture and sound both end within 150 ms ± 20 ms, and the press reaches no client | Same capture, plus the compositor input log |
+| Only the boot animation reaches the boot layer | A second client, started during the arrival, does not see the boot-layer global and cannot bind it. After `T_arrive` the layer is destroyed and the global is gone for every client | Compositor protocol test, next to the ADR-015 §7 anti-spoofing tests |
 | Transitions never block input | A key injected on the frame a transition starts is delivered to the new target in that same frame | Compositor input test |
 | Transitions are interruptible | A second action during a transition starts from the current on-screen state, with no jump | Golden frames around the interruption |
 | Transitions stay within budget | Each transition presents its last frame within its §5.2 budget, with no dropped frame on the reference machines | Page-flip timestamps |
@@ -182,7 +183,12 @@ Each item is an automated test unless marked otherwise.
 
 ## 7. Security and Compliance
 
-- Title strips, window footers, the system alert band and the boot layer are compositor-owned surfaces. Applications cannot draw over them or imitate them. Only the boot animation, started by the session unit, may attach to the boot layer, and only before the first arrival.
+- Title strips, window footers, the system alert band and the boot layer are compositor-owned surfaces. Applications cannot draw over them or imitate them.
+- **How only the boot animation reaches the boot layer.**
+  - The compositor starts the boot animation itself. It hands the process one end of a socket pair as its Wayland connection (the `WAYLAND_SOCKET` mechanism of libwayland), so the process never connects through the public socket.
+  - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it. Peer credentials (`SO_PEERCRED`) are not used, because a client with the same user ID would pass them.
+  - The layer can be bound once. It is destroyed at `T_arrive`, or when the process exits or crashes, and the global is removed with it.
+  - §5.4 tests all three points.
 - The anti-spoofing tests of ADR-015 §7 apply to every title strip and to the alert band.
 - The audio scheduler runs unprivileged and outside the compositor's critical path, as in ADR-005. A late or failing sound is skipped and never blocks the arrival.
 
