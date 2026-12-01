@@ -2,6 +2,8 @@
 
 > **Princípio central:** uma única sequência 3D em tempo real com áudio travado no Frame 0 — sem duas animações separadas, sem HUD ou desktop simulado, sem demo Matrix — entregando diretamente no shell **`brush`** real dentro do **`foot`** na mesma paleta obsidiana `#050810`.
 
+> **Proposed amendment:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) replaces the final dissolve: the dome unrolls into the real desktop, the last boot frame is the first desktop frame, and the sound ends on that frame. `boot-handoff.json` gains the arrival contract.
+
 ## Arquitetura Unificada (Caminho A / Atmosfera B)
 
 | Camada | Componente | Papel |

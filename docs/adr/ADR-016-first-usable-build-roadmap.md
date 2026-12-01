@@ -8,6 +8,8 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the fixed desktop the M2 target, moves the seamless boot arrival (visual and sound) back into M2, and moves the immersive Sphere out of it.
+
 ## 1. Executive Summary
 
 The innovation in Spheradian is proven only when people use it for real tasks ([PRODUCT-VISION.md](../PRODUCT-VISION.md) §8). Today nobody can: the desktop shows built-in demo windows and does not host applications. Meanwhile, most recent work in this repository has gone into the boot experience. The open pull requests #27, #28, and #29 are all boot polish.

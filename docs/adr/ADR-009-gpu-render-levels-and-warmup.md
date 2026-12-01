@@ -8,6 +8,8 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) limits render levels to the boot animation and the experimental Sphere; the default desktop runs on the 2D renderer.
+
 ## 1. Executive Summary
 
 `BOOT-EXPERIENCE.md` §6.3 defines capability tiers (0 Text → 3 Full) that may only be downgraded during a boot, but it does not say what happens *inside* tier 3, nor what the next boot does after the GPU path crashed. It also assumes the compositor's first frames are smooth, while shader compilation and pipeline creation on first use are the most common cause of first-frame stutter. We decide that `spheradian` (M2) will:

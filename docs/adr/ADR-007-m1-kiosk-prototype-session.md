@@ -8,6 +8,8 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) keeps this `cage` hand-off, with its known gap, only until the M2 compositor owns the boot layer and the seam.
+
 ## 1. Executive Summary
 
 `spheradian/spheradian` is currently a `winit` + `wgpu` application (the native Smithay compositor lands in M2) with no published `.deb` packages or GitHub releases. We decided to launch it in M1 inside `cage` (a minimal Wayland-only kiosk compositor) on top of `seatd` and `mesa-vulkan-drivers` within `spheradian-session.slice` (`ADR-004`), with an automatic fallback to a flat Wayland terminal (`foot`) if Vulkan/GL or `spheradian` fails, while building `spheradian` from a pinned commit SHA during image CI.
