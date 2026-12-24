@@ -8,6 +8,8 @@
 **Impact:** Medium  
 **Reversibility:** Easy  
 
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the boot sound end at `T_arrive`, scheduled by the device's reported output delay.
+
 ## 1. Executive Summary
 
 Current boot-time measurements (7.03 s KVM median in B2) exclude audio server startup and the procedural `audio-synth` (Milestone B5). We decided to track and implement `audio-synth` as a non-blocking, critical-path-isolated module, start `PipeWire`/`WirePlumber` in parallel before the B4 hand-off, and measure end-to-end boot time (including `audio-ready` timestamp) under **QEMU + KVM** with a virtual audio device.

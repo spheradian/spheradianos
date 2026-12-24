@@ -8,6 +8,8 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
+> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the Planisphere RAM budget the default session budget; the Sphere budget applies only to the experimental presentation.
+
 ## 1. Executive Summary
 
 "Runs on old computers" and "runs on a Raspberry Pi" are part of the product vision ([PRODUCT-VISION.md](../PRODUCT-VISION.md)). Today they are not backed by any defined floor or measured budget. The only enforced budget is the ISO size. We decide:

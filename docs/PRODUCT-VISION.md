@@ -28,6 +28,7 @@ What "feels like a console" means in practice. These are the rules the UI and th
 3. **Suspend is the off switch.** Resume to the exact sphere, galaxy, and windows you left.
 4. **One input is enough.** Every action is reachable with a game controller alone, with a keyboard alone, and with a mouse alone. Pointer gestures are shortcuts, never the only way.
 5. **Fullscreen by default.** No window chrome to manage. Windows are places in the sphere (or regions of the Planisphere), not boxes to drag.
+   > **Proposed change:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) gives windows compositor-drawn title strips, because that is where trust is shown; fullscreen is one key away.
 6. **Calm when idle.** No continuous redraw when nothing changes. This also matters for battery and for old hardware.
 
 ## 4. Security between secureblue and Qubes OS
@@ -43,6 +44,8 @@ What "feels like a console" means in practice. These are the rules the UI and th
 The microVM option is a proposal to evaluate in M5, not a decision. Until M5, no material may call trust domains a security boundary.
 
 ## 5. Two presentations, one design
+
+> **Proposed change:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) makes a fixed workstation desktop the default. The sphere lives in its transitions and in the boot arrival, and working inside the sphere becomes an experimental option.
 
 | | Sphere | Planisphere (ADR-015) |
 |---|---|---|
