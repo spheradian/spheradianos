@@ -95,7 +95,7 @@ Coverage is a signal, not a goal. Use `cargo llvm-cov` in CI and report it; requ
 ### 4.3 Review and change hygiene
 
 - Pull request template requires: what changed, why, how it was tested, and a security-impact note (none, or "see private tracker" without details).
-- Conventional-style commit messages, English, imperative.
+- Conventional-style pull request titles, English, imperative. They become the commit message on `main`, because pull requests are squashed.
 - Refactors and behavior changes never share a commit.
 - Architecture decisions that are hard to reverse get a short ADR in `docs/adr/`.
 
