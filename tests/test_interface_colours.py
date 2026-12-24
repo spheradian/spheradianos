@@ -1,6 +1,6 @@
 """Interface colours must not be mistaken for trust-domain colours (ADR-019 §5.4 and §5.6).
 
-Reads the interface palette from ADR-019 and checks its CIEDE2000 distance to every
+Reads the interface palette and the domain colours from ADR-019 and checks its CIEDE2000 distance to every
 trust-domain colour, and the distance between the domain colours themselves.
 """
 
@@ -17,15 +17,7 @@ MINIMUM_DISTANCE = 20.0
 MINIMUM_CONTRAST = 4.5
 CANVAS = "#0B1020"
 
-# TrustDomain::border_color_rgb in spheradian/spheradian, src/security.rs.
-DOMAINS = {
-    "DisposableRed": "#FF2938",
-    "UntrustedNet": "#FFAD1F",
-    "IsolatedApp": "#24C7FF",
-    "TrustedWork": "#2EFF85",
-    "CoreVault": "#C252FF",
-}
-
+DOMAIN_ROW = re.compile(r"^\| `([A-Z][A-Za-z]+)` \| `(#[0-9A-F]{6})` \|", re.MULTILINE)
 TOKEN_ROW = re.compile(r"^\| `([a-z.]+)` \| `(#[0-9A-F]{6})` \|", re.MULTILINE)
 
 
@@ -95,9 +87,17 @@ def distance(first, second):
     return ciede2000(lab(first), lab(second))
 
 
-def interface_colours():
+def colours(row):
     section = ADR.read_text(encoding="utf-8").split("### 5.6 ", 1)[1].split("\n## ", 1)[0]
-    return dict(TOKEN_ROW.findall(section))
+    return dict(row.findall(section))
+
+
+def interface_colours():
+    return colours(TOKEN_ROW)
+
+
+def domain_colours():
+    return colours(DOMAIN_ROW)
 
 
 class InterfaceColours(unittest.TestCase):
@@ -118,14 +118,17 @@ class InterfaceColours(unittest.TestCase):
             {"accent.primary", "accent.focus", "status.warn", "text.primary", "text.muted"},
         )
 
+    def test_all_five_domains_are_read(self):
+        self.assertEqual(len(domain_colours()), 5)
+
     def test_interface_colours_are_far_from_every_domain_colour(self):
         for token, colour in interface_colours().items():
-            for domain, domain_colour in DOMAINS.items():
+            for domain, domain_colour in domain_colours().items():
                 with self.subTest(token=token, domain=domain):
                     self.assertGreaterEqual(distance(colour, domain_colour), MINIMUM_DISTANCE)
 
     def test_domain_colours_are_far_from_each_other(self):
-        for (first, a), (second, b) in itertools.combinations(DOMAINS.items(), 2):
+        for (first, a), (second, b) in itertools.combinations(domain_colours().items(), 2):
             with self.subTest(first=first, second=second):
                 self.assertGreaterEqual(distance(a, b), MINIMUM_DISTANCE)
 

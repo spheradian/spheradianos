@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
-> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) keeps this `cage` hand-off, with its known gap, only until the compositor owns the boot layer and the seam (M3).
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) keeps this `cage` hand-off, with its known gap, only until the compositor owns the boot layer and the seam (M3).
 
 ## 1. Executive Summary
 

@@ -165,6 +165,7 @@ Each item is an automated test unless marked otherwise.
 | No client surface can hide trust | A fullscreen client, a layer-shell surface at the `overlay` or `top` layer, an `xdg_popup` or subsurface that extends past its window, and a custom cursor that each draw a fake taskbar, title strip, or domain seal all fail to cover the compositor's domain edge, title strip or alert band, and `Super` reveals the real title strip above it, even while the client holds a keyboard-shortcuts inhibitor or a pointer or keyboard grab | Compositor test build: recorded frames, next to the ADR-015 §7 anti-spoofing tests |
 | A stalled boot client cannot hold input | With the boot animation stopped (`SIGSTOP`) during the arrival, an injected key press still completes the arrival within 150 ms, and the boot client never holds keyboard or pointer focus | Compositor input test |
 | Chrome cannot pass for a domain | Colour is one of three channels and is not the only gate. (1) Every chrome, brand and state colour is at least ΔE₀₀ 20 (CIEDE2000) from every trust-domain colour, and domain colours are at least ΔE₀₀ 20 apart. (2) Every domain has a distinct seal pattern and a distinct badge text. (3) Under simulated protanopia, deuteranopia and tritanopia, the patterns and badges still tell every pair of domains apart. The palette must support the five current domains, plus up to three more without lowering these limits | Unit tests over the design tokens and the seal and badge definitions |
+| A warning cannot pass for a selection | Every warning shows hazard stripes and a text label, and no active or selected item ever shows the stripes. This must hold with the colours removed, because `status.warn` and `accent.primary` are the same colour (§5.6) | Golden comparison in the compositor's test build, in greyscale |
 | Only session components get `top` and `overlay` | A client connecting through the public Wayland socket fails to create a layer-shell surface at `top` or `overlay`. A session component started by the compositor succeeds | Compositor protocol test |
 | No other process can take the boot connection | During the arrival, no session-user process can obtain the boot client's connection or attach to the boot client. The cases tried are listed in the private tracker | Integration test on the image |
 | Only the boot animation reaches the boot layer | A second client, started during the arrival, does not see the boot-layer global and cannot bind it. After `T_arrive` the layer is destroyed and the global is gone for every client | Compositor protocol test, next to the ADR-015 §7 anti-spoofing tests |
@@ -195,7 +196,17 @@ The previous brand and accent colours do not meet the limit of §5.4. The distan
 | `#8EA6C4` | Muted text (boot, terminal) | `IsolatedApp` | 16.6 |
 | `#9AA7BD` | Muted text (desktop design) | `IsolatedApp` | 19.8 |
 
-Interface colours, checked by `tests/test_interface_colours.py`:
+Trust-domain colours, as `TrustDomain::border_color_rgb` in `spheradian/spheradian` defines them:
+
+| Domain | Colour |
+|---|---|
+| `DisposableRed` | `#FF2938` |
+| `UntrustedNet` | `#FFAD1F` |
+| `IsolatedApp` | `#24C7FF` |
+| `TrustedWork` | `#2EFF85` |
+| `CoreVault` | `#C252FF` |
+
+Interface colours. `tests/test_interface_colours.py` reads both tables and checks the limits of §5.4:
 
 | Token | Colour | Used for | Replaces |
 |---|---|---|---|
