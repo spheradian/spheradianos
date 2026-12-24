@@ -1,7 +1,7 @@
 # ADR-019: A Fixed Workstation Desktop, Spherical Transitions, and a Seamless Boot Arrival
 
 **Date:** 2026-11-30  
-**Status:** Proposed. Acceptance requires all of: open question 6 (brand colour versus `IsolatedApp`) resolved and the §5.4 colour-distance test passing; the Dash spike reviewed; and its measurements repeated on the ADR-014 reference machines (§2).  
+**Status:** Accepted (2026-12-24, by the maintainer, including the interface colours of §5.6). Reviewing the Dash spike and repeating its measurements on the ADR-014 reference machines (§2) follow acceptance.  
 **Author:** Senior Software Architect  
 **Approver:** Fábio Mendes (`mendsec`)  
 **Confidence:** Medium  
@@ -35,7 +35,7 @@ We decide:
 
 - **Adoption is a usability problem, not a rendering problem.** 3D desktops that got attention (cube workspace switchers, 3D window managers, VR desktops) were used for switching and showing off, not for working. Where the spatial metaphor survived, it survived as motion that explains a change, not as a surface to work on. ADR-016 already names daily usability as the historical risk.
 - **Time is the product.** A transition that delays input, or a view the user must steer before reaching a window, costs time on every use. Over a working day that cost is larger than any visual gain.
-- **The measured costs point the same way.** These numbers are **provisional**. They come from the Dash spike in `spheradian/spheradian` (`docs/spikes/dash-2.5d.md`), which is not yet pushed or reviewed. Method: release builds, a 1366×840 window, `Mailbox` present mode (uncapped, so the frame interval is the cost of a frame), an Intel Alder Lake iGPU with Mesa Vulkan under X11, and the median of three 10 s runs after a 1 s warm-up. Idle CPU is the CPU time over 10 s without input, starting 3 s after launch. Every figure in this table, including the Sphere's 23% and the rejection of Option C, is provisional until those repetitions are done. This ADR stays Proposed until the spike is reviewed and the numbers are repeated on the reference machines of ADR-014:
+- **The measured costs point the same way.** These numbers are **provisional**. They come from the Dash spike in `spheradian/spheradian` (`docs/spikes/dash-2.5d.md`), which is not yet pushed or reviewed. Method: release builds, a 1366×840 window, `Mailbox` present mode (uncapped, so the frame interval is the cost of a frame), an Intel Alder Lake iGPU with Mesa Vulkan under X11, and the median of three 10 s runs after a 1 s warm-up. Idle CPU is the CPU time over 10 s without input, starting 3 s after launch. Every figure in this table, including the Sphere's 23% and the rejection of Option C, is provisional until those repetitions are done. The decision does not rest on the exact figures, so the spike review and the repeated measurements on the reference machines of ADR-014 happen after acceptance. If they contradict the order shown here, this ADR is reopened:
 
   | | Mean frame | p95 | CPU with no input, default settings | CPU with no input, reduced motion |
   |---|---:|---:|---:|---:|
@@ -117,7 +117,7 @@ The boot keeps its acts up to the moment of entering the sphere (`docs/BOOT-CONT
 
 - **The boot's sphere unrolls into the desktop.** After the camera crosses the membrane, the dome does not dissolve into an empty colour. It unrolls into the desktop of the workspace you arrive in: the last session's workspace after a restart, or workspace 1 on first boot.
 - **The arrival frame.** `T_arrive` is the instant at which motion stops and the desktop is interactive. The frame shown at `T_arrive` **is** the first frame of the desktop, not an imitation of it.
-- **One owner of the seam.** The compositor (`spheradian`, the M2 Smithay session) owns the clock, the arrival frame, and the final crossover:
+- **One owner of the seam.** The compositor (`spheradian`, the Smithay session) owns the clock, the arrival frame, and the final crossover:
   1. Until the compositor's first frame, Plymouth owns the screen and shows the obsidian `#050810` curtain (`BOOT-EXPERIENCE.md` §5, ADR-002), and `boot-watch` keeps reporting failures as text. The compositor then takes the display in the mode already set, with no second modeset, following `BOOT-EXPERIENCE.md` §5 (`plymouth deactivate`, then `plymouth quit --retain-splash` after its first frame). Its first boot-layer frame is that same curtain colour, and the Ignition act starts from it. The compositor renders the real desktop underneath from the start, so the session is ready before the show ends.
   2. The compositor itself starts the boot animation as a separate process, so a crash in the show cannot take the session down (ADR-009). The animation draws on a compositor-provided boot layer above the desktop. Only this process can reach that layer (§7).
   3. The compositor gives the animation the timeline's origin and `T_arrive`, both on `CLOCK_MONOTONIC` and derived from page-flip (vblank) timestamps, not from process start.
@@ -165,6 +165,7 @@ Each item is an automated test unless marked otherwise.
 | No client surface can hide trust | A fullscreen client, a layer-shell surface at the `overlay` or `top` layer, an `xdg_popup` or subsurface that extends past its window, and a custom cursor that each draw a fake taskbar, title strip, or domain seal all fail to cover the compositor's domain edge, title strip or alert band, and `Super` reveals the real title strip above it, even while the client holds a keyboard-shortcuts inhibitor or a pointer or keyboard grab | Compositor test build: recorded frames, next to the ADR-015 §7 anti-spoofing tests |
 | A stalled boot client cannot hold input | With the boot animation stopped (`SIGSTOP`) during the arrival, an injected key press still completes the arrival within 150 ms, and the boot client never holds keyboard or pointer focus | Compositor input test |
 | Chrome cannot pass for a domain | Colour is one of three channels and is not the only gate. (1) Every chrome, brand and state colour is at least ΔE₀₀ 20 (CIEDE2000) from every trust-domain colour, and domain colours are at least ΔE₀₀ 20 apart. (2) Every domain has a distinct seal pattern and a distinct badge text. (3) Under simulated protanopia, deuteranopia and tritanopia, the patterns and badges still tell every pair of domains apart. The palette must support the five current domains, plus up to three more without lowering these limits | Unit tests over the design tokens and the seal and badge definitions |
+| A warning cannot pass for a selection | Every warning shows hazard stripes and a text label, and no active or selected item ever shows the stripes. This must hold with the colours removed, because `status.warn` and `accent.primary` are the same colour (§5.6) | Golden comparison in the compositor's test build, in greyscale |
 | Only session components get `top` and `overlay` | A client connecting through the public Wayland socket fails to create a layer-shell surface at `top` or `overlay`. A session component started by the compositor succeeds | Compositor protocol test |
 | No other process can take the boot connection | During the arrival, no session-user process can obtain the boot client's connection or attach to the boot client. The cases tried are listed in the private tracker | Integration test on the image |
 | Only the boot animation reaches the boot layer | A second client, started during the arrival, does not see the boot-layer global and cannot bind it. After `T_arrive` the layer is destroyed and the global is gone for every client | Compositor protocol test, next to the ADR-015 §7 anti-spoofing tests |
@@ -181,6 +182,48 @@ Each item is an automated test unless marked otherwise.
 - `spheradian.presentation=desktop|sphere|auto`. The default and `auto` mean the fixed desktop, on the best renderer available (GLES 2 preferred, Pixman as the fallback). `sphere` selects the experimental immersive presentation where render levels allow it.
 - ADR-009 render levels now govern the boot animation (tier 3) and the experimental Sphere.
 
+### 5.6 Interface colours
+
+**Only trust domains are coloured. The interface around them is neutral.** Any strong colour on a window frame, a taskbar entry or a dialog then says something about trust.
+
+The previous brand and accent colours do not meet the limit of §5.4. The distances below are ΔE₀₀ to the nearest domain colour, and the limit is 20:
+
+| Previous colour | Used for | Nearest domain | ΔE₀₀ |
+|---|---|---|---:|
+| `#7CE8FF` | Ice-cyan highlight | `IsolatedApp` | 11.7 |
+| `#4EA8FF` | Sapphire accent | `IsolatedApp` | 13.1 |
+| `#F6C445` | Warning | `UntrustedNet` | 8.9 |
+| `#8EA6C4` | Muted text (boot, terminal) | `IsolatedApp` | 16.6 |
+| `#9AA7BD` | Muted text (desktop design) | `IsolatedApp` | 19.8 |
+
+Trust-domain colours, as `TrustDomain::border_color_rgb` in `spheradian/spheradian` defines them:
+
+| Domain | Colour |
+|---|---|
+| `DisposableRed` | `#FF2938` |
+| `UntrustedNet` | `#FFAD1F` |
+| `IsolatedApp` | `#24C7FF` |
+| `TrustedWork` | `#2EFF85` |
+| `CoreVault` | `#C252FF` |
+
+Interface colours. `tests/test_interface_colours.py` reads both tables and checks the limits of §5.4:
+
+| Token | Colour | Used for | Replaces |
+|---|---|---|---|
+| `accent.primary` | `#F4EFE4` | Brand mark inside the desktop, active item, selection | `#7CE8FF`, `#4EA8FF`, `#4FD1C5` |
+| `accent.focus` | `#4C8DFF` | Keyboard focus brackets | unchanged |
+| `status.warn` | `#F4EFE4` | Warnings, always with hazard stripes and text (§5.1) | `#F6C445` |
+| `text.primary` | `#E8EDF5` | Text | unchanged |
+| `text.muted` | `#A8B0BF` | Secondary text | `#9AA7BD`, `#8EA6C4` |
+
+- `accent.primary` is 27.9 from the nearest domain and has a contrast of more than 16:1 on the canvas `#0B1020`.
+- The active item is never marked by the accent alone, because `accent.primary` and `text.primary` are close to each other. It also has a filled background or an underline.
+- The domain colours do not change. The alternative, keeping the brand blue in the interface and moving `IsolatedApp` to another colour, was rejected: the most distant colour found was a pale pink that is hard to recognise as a domain.
+- **Adoption.** `spheradian/spheradian` still uses the previous colours in `docs/design/15-visual-system.md` and `11-accessibility-specification.md`. They change with the implementation of the fixed desktop. The pull request that first draws a warning in `status.warn` must also add the §5.4 test "A warning cannot pass for a selection", because only a compositor can run it.
+- **The boot animation keeps its sapphire light.** No application is running or visible during it, so it cannot be mistaken for a trust indicator. The desktop it unrolls into uses the interface colours.
+- **The logo uses three domain colours.** Outside the desktop it stays as it is. Inside the desktop the brand mark is drawn in `accent.primary`.
+- Colours that a terminal shows inside its own window are content, not interface, and are not limited by this section.
+
 ## 6. Consequences and Trade-offs
 
 - **Pros:**
@@ -191,17 +234,17 @@ Each item is an automated test unless marked otherwise.
 - **Cons:**
   - Most of the time the sphere is not visible. Usability round 1 must check that people still find the product new (ADR-015 §5.6 point 2).
   - The ADR-015 chart and the window coordinates lose their role on screen. The projection code in `spheradian-core` stays, but only the experimental Sphere and the transition paths use it.
-  - The compositor must provide a boot layer and drive the boot clock, which is M2 work that `cage` cannot do. Until M2, the current `cage` hand-off keeps its known gap.
+  - The compositor must provide a boot layer and drive the boot clock, which `cage` cannot do. The arrival is built with the live system (M3, ADR-016), once the image starts the real desktop. Until then, the current `cage` hand-off keeps its known gap.
   - Scheduling sound by the reported device delay is more complex than spawning `aplay`, and needs PipeWire or ALSA timing in the image early.
-- **Amends** (the documents are updated once this ADR is accepted; until then they point here). If this ADR is rejected, every "Proposed amendment" or "Proposed change" banner it added is removed in the same change that records the rejection, so the documents keep describing only what is decided (`ENGINEERING-PLAN.md` §2.4):
+- **Amends** (until each document is updated, its banner points here):
   - **ADR-015:** The 2D presentation is the fixed desktop of §5.1, and it is the default. The azimuthal chart layout (§5.1 there) is no longer how windows are placed.
   - **ADR-016:**
     - In M2, "hosting real Wayland applications on the sphere" becomes "on the fixed desktop".
     - "Minimal Planisphere" becomes "the fixed desktop with workspaces and the transitions of §5.2".
-    - The seamless boot arrival (visual and sound) moves back into M2 from M3.
+    - The seamless boot arrival (visual and sound) stays in M3, because it needs an image that starts the real desktop.
     - The immersive Sphere leaves M2.
   - **ADR-005:** The boot sound ends at `T_arrive` and is scheduled by the device's reported output delay, not from the moment the player is spawned (§5.3).
-  - **ADR-007:** The `cage` hand-off stays as it is, with its known gap, until the M2 compositor owns the boot layer and the seam.
+  - **ADR-007:** The `cage` hand-off stays as it is, with its known gap, until the compositor owns the boot layer and the seam (M3).
   - **ADR-009:** Render levels apply to the boot animation and the experimental Sphere.
   - **ADR-014:** The "Session RAM, Sphere" budget applies only to the experimental presentation. The Planisphere budget becomes the default session budget.
   - **`BOOT-EXPERIENCE.md`:** §1 (the viewer arrives in the desktop of a workspace, not inside the sphere), §3 (the Unfold row), §5 (the compositor owns the seam), and §12 (the B4 and B5 targets).
@@ -222,7 +265,7 @@ Each item is an automated test unless marked otherwise.
 - **How only the boot animation reaches the boot layer.**
   - The compositor starts the boot animation itself. It hands the process one end of a socket pair as its Wayland connection (the `WAYLAND_SOCKET` mechanism of libwayland), so the process never connects through the public socket.
   - The boot layer is a private protocol global. The compositor's global filter advertises it on that one connection only: other clients never see it and cannot bind it.
-  - **No other process can obtain or attach to that connection.** No session-user process can obtain the boot client's connection or attach to the boot client. The image enforces this, and an integration test verifies it before the boot layer ships in M2. The isolation mechanism and the route-by-route reasoning are kept in the private security tracker (ADR-003).
+  - **No other process can obtain or attach to that connection.** No session-user process can obtain the boot client's connection or attach to the boot client. The image enforces this, and an integration test verifies it before the boot layer ships in M3. The isolation mechanism and the route-by-route reasoning are kept in the private security tracker (ADR-003).
   - The layer can be bound once. It is destroyed at `T_arrive`, or when the process exits or crashes, and the global is removed with it.
   - §5.4 tests all of these.
 - The anti-spoofing tests of ADR-015 §7 apply to every title strip and to the alert band.
@@ -235,7 +278,6 @@ Each item is an automated test unless marked otherwise.
 3. Should resume from suspend play a short arrival (unroll only, no sound), or nothing?
 4. Is the arrival sound on by default when the system is not muted? This is `BOOT-EXPERIENCE.md` §13 question 4, still open.
 5. Does a workspace carry a default trust domain, so that creating a workspace is also choosing a domain?
-6. **Blocks acceptance.** The brand's ice-cyan is very close to the `IsolatedApp` domain colour, which would let chrome resemble a trust indicator. One of them must change before this ADR is Accepted. Either way, the colour-distance test in §5.4 enforces the result.
 
 ## 9. Related
 
