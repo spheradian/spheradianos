@@ -26,6 +26,13 @@ ExecStartPost=+/usr/lib/spheradianos/plymouth-handoff finish
 ExecStopPost=+/usr/lib/spheradianos/plymouth-handoff cleanup
 Restart=on-failure
 RestartSec=2
+# Programs started in the session cannot gain privileges. The "+" helpers above
+# are exempt. Mount and namespace restrictions are left out on purpose: they would
+# stop programs from building their own sandboxes inside the session.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+LockPersonality=yes
 
 [Install]
 WantedBy=multi-user.target
