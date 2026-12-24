@@ -173,7 +173,7 @@ Each item is an automated test unless marked otherwise.
 | Transitions stay within budget | Each transition presents its last frame within its §5.2 budget, with no dropped frame on the reference machines | Page-flip timestamps |
 | Still means still | Over 60 s without input, with the network, battery and update sources held constant by the test, the only frames presented are the clock updates (at most 2, depending on where the minute boundary falls) (ADR-014) | Frame counter |
 | Reduced motion is a cut | Under `spheradian.motion=reduced`, each §5.2 transition reaches its end state in the next presented frame, and the destination outline does not move and is removed only by the next input | Recorded frames |
-| People do not notice the seam (manual) | In usability round 1, people are asked: "Did you notice the moment the startup ended and the desktop began?" | ADR-016 protocol |
+| People do not notice the seam (manual) | In the usability round after `v0.4.0`, people are asked: "Did you notice the moment the startup ended and the desktop began?" | ADR-016 protocol |
 | Motion does not cost time (manual) | In usability round 1, task times with transitions on and with reduced motion do not differ | ADR-016 protocol |
 
 ### 5.5 Selection and switches

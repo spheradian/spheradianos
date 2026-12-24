@@ -127,7 +127,7 @@ Keeping the distro recipe separate prevents distribution concerns from leaking i
 
 ## 9. Milestones
 
-> [ADR-016](adr/ADR-016-first-usable-build-roadmap.md) proposes reordering M2–M5 around a first usable build and adding M6 (`arm64`).
+> [ADR-016](adr/ADR-016-first-usable-build-roadmap.md) proposes the order M2, M5, M3, M4, tied to releases `v0.1.0`–`v0.5.0`, and adds M6 (`arm64`, `v1.0.0`).
 
 | # | Milestone | Done when |
 |---|---|---|
