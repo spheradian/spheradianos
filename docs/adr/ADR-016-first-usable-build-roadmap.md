@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
-> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the fixed desktop the M2 target and moves the immersive Sphere out of it. The seamless boot arrival stays in M3.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the fixed desktop the M2 target and moves the immersive Sphere out of it. The seamless boot arrival stays in M3.
 
 ## 1. Executive Summary
 

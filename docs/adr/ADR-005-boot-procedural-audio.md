@@ -8,7 +8,7 @@
 **Impact:** Medium  
 **Reversibility:** Easy  
 
-> **Proposed amendment:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the boot sound end at `T_arrive`, scheduled by the device's reported output delay.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the boot sound end at `T_arrive`, scheduled by the device's reported output delay.
 
 ## 1. Executive Summary
 
