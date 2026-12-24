@@ -219,7 +219,7 @@ Interface colours. `tests/test_interface_colours.py` reads both tables and check
 - `accent.primary` is 27.9 from the nearest domain and has a contrast of more than 16:1 on the canvas `#0B1020`.
 - The active item is never marked by the accent alone, because `accent.primary` and `text.primary` are close to each other. It also has a filled background or an underline.
 - The domain colours do not change. The alternative, keeping the brand blue in the interface and moving `IsolatedApp` to another colour, was rejected: the most distant colour found was a pale pink that is hard to recognise as a domain.
-- **Adoption.** `spheradian/spheradian` still uses the previous colours in `docs/design/15-visual-system.md` and `11-accessibility-specification.md`. They change with the implementation of the fixed desktop.
+- **Adoption.** `spheradian/spheradian` still uses the previous colours in `docs/design/15-visual-system.md` and `11-accessibility-specification.md`. They change with the implementation of the fixed desktop. The pull request that first draws a warning in `status.warn` must also add the §5.4 test "A warning cannot pass for a selection", because only a compositor can run it.
 - **The boot animation keeps its sapphire light.** No application is running or visible during it, so it cannot be mistaken for a trust indicator. The desktop it unrolls into uses the interface colours.
 - **The logo uses three domain colours.** Outside the desktop it stays as it is. Inside the desktop the brand mark is drawn in `accent.primary`.
 - Colours that a terminal shows inside its own window are content, not interface, and are not limited by this section.
