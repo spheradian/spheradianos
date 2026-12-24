@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shlex
 import tempfile
 import unittest
@@ -105,6 +106,10 @@ class DistroConfigTests(unittest.TestCase):
         self.assertIn("Slice=spheradian-session.slice", service)
         self.assertIn("ConditionKernelCommandLine=!spheradian.session=console", service)
         self.assertIn("User=spheradian", service)
+        # seatd opens input devices for the compositor. With the input group, every
+        # program in the session could open them too.
+        groups = re.findall(r"^SupplementaryGroups=(.*)$", service, re.MULTILINE)
+        self.assertEqual([set(line.split()) for line in groups], [{"video", "render"}])
         # Conflicts= is applied when the boot transaction is built, before the
         # condition is checked, so it would stop the tty1 getty even when the
         # session is then skipped (spheradian.session=console): no shell at all.

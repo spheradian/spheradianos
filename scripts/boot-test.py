@@ -7,7 +7,8 @@ Asserts (docs/BOOT-EXPERIENCE.md, milestone B1):
   2. the splash exits cleanly: the sphere is gone and console text is visible;
   3. the session starts: a command typed on tty1 is executed by the
      auto-logged-in user, and a failure report exists only if a failure was
-     injected (--fault fail); with --fault stall, the watchdog ends the splash.
+     injected (--fault fail); with --fault stall, the watchdog ends the splash;
+  4. the graphical session, when installed, runs a command typed in its terminal.
 
 With --uefi the guest boots OVMF and GRUB instead of BIOS and ISOLINUX, with the
 ISO attached as a disk, as a USB stick would be.
@@ -302,6 +303,14 @@ class Frame:
     def shows_output_at_bottom(self):
         return self.peak(0, self.height - 40, 200, 30) > 100
 
+    def shows_terminal_output(self):
+        """Text down to the last lines of the fullscreen terminal, on its dark canvas.
+
+        The terminal pads its edges, so this looks higher than shows_output_at_bottom.
+        """
+        canvas_is_dark = self.mean(self.width // 2, self.height // 2, self.width // 3, 80) < 30
+        return canvas_is_dark and self.peak(16, self.height - 80, 200, 70) > 140
+
 
 def wait_until(predicate, guest, timeout, shots, label):
     deadline = time.time() + timeout * guest.slowdown
@@ -430,6 +439,15 @@ def run(iso, shots, reduced_motion=False, fault=None, uefi=False, console=False,
             if graphical_m1:
                 results["splash hands off cleanly to brush"] = wait_until(
                     Frame.shows_spheradiande, guest, EXIT_TIMEOUT, shots, "desktop"
+                )
+                if not results["splash hands off cleanly to brush"]:
+                    return results
+                time.sleep(3 * guest.slowdown)
+                # These keys reach the shell only if the compositor can open the
+                # keyboard, which seatd does for it.
+                guest.type_text("yes\n")
+                results["the graphical session runs a typed command"] = wait_until(
+                    Frame.shows_terminal_output, guest, SESSION_TIMEOUT, shots, "typing"
                 )
                 return results
             name = (
