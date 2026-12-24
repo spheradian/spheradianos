@@ -56,6 +56,14 @@ class DistroConfigTests(unittest.TestCase):
         )
         self.assertTrue(pin_file.is_file())
         self.assertIn("Pin: release n=trixie", pin_file.read_text(encoding="utf-8"))
+        # The pin stops working once the hook removes the trixie source, and the
+        # binary stage's apt-get upgrade then reinstalled sid's plymouth in the
+        # shipped initramfs. Only a hold keeps the downgrade.
+        hook = (REPO_ROOT / "config" / "hooks" / "live" / "0005-plymouth-trixie.hook.chroot").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(hook, r"(?m)^apt-mark hold plymouth libplymouth5$")
+        self.assertLess(hook.index("apt-mark hold"), hook.index("update-initramfs -u"))
 
     def test_console_grade_fluidity_config_exists(self) -> None:
         zram_cfg = (
@@ -132,6 +140,25 @@ class DistroConfigTests(unittest.TestCase):
         # scripts/boot-test.py cuts spheradian's output out of the journal between these.
         self.assertIn("spheradian-session: starting spheradian", launcher)
         self.assertIn("falling back to foot", launcher)
+
+    def test_session_cannot_gain_privileges(self) -> None:
+        unit = (
+            REPO_ROOT
+            / "config"
+            / "includes.chroot"
+            / "etc"
+            / "systemd"
+            / "system"
+            / "spheradian-session.service"
+        )
+        service = self._parse_unit_sections(unit)["Service"]
+        for setting in (
+            ("NoNewPrivileges", "yes"),
+            ("CapabilityBoundingSet", ""),
+            ("RestrictSUIDSGID", "yes"),
+            ("LockPersonality", "yes"),
+        ):
+            self.assertIn(setting, service)
 
     def test_spheradian_is_built_against_the_image_glibc(self) -> None:
         # Built on the CI host it linked GLIBC_2.43 symbols, which trixie (2.41)

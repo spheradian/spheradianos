@@ -28,6 +28,9 @@ At the same time, Debian `sid` snapshot `plymouth` `26.134.222-1` introduced an 
    - Pin only `plymouth` and `libplymouth5` to `trixie` via `90-plymouth-trixie.pref` (kept in `/etc/apt/preferences.d/` so `plymouth` is not accidentally upgraded to a broken `sid` build).
    - Fetch `trixie` over HTTPS with explicit `signed-by=/usr/share/keyrings/debian-archive-keyring.gpg` (`ca-certificates` is installed by `spheradianos-base.list.chroot` before live hooks run) during `0005-plymouth-trixie.hook.chroot`, assert the downgraded `24.*` version, and remove `/etc/apt/sources.list.d/trixie-plymouth.list` and its cached lists via `trap` so the shipped image remains single-suite.
    - Note that the temporary `trixie`-pinned `plymouth`/`libplymouth5` packages do not subscribe to `trixie-security`; remove the pin and hook as soon as Debian `sid` ships a fixed `plymouth` release.
+   - **Hold (amendment, 2026-11-30).** The pin alone did not reach the shipped initramfs: once the trixie source is removed, live-build's binary stage upgraded both packages back to sid. The hook therefore also runs `apt-mark hold plymouth libplymouth5`.
+     - **The hold ships in the image.** It cannot be released by a later chroot hook, because the binary stage's upgrade runs after all chroot hooks. On the installed system it changes nothing about updates: without the trixie source there are no 24.x updates anyway, and the hold only stops a silent switch to the crashing sid version.
+     - **Exit condition.** Remove the hold, the pin and the hook (`TODO(#45)`) once `sid` ships a `plymouth` whose script plugin checks for a NULL console viewer, or once the image installs `plymouth-label`. Verify it with a boot that shows no crash dump between the KMS switch and the curtain.
 
 ## 3. Consequences
 
