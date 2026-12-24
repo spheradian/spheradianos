@@ -14,7 +14,7 @@ ConditionKernelCommandLine=!spheradian.session=console
 Slice=spheradian-session.slice
 User=spheradian
 Group=spheradian
-SupplementaryGroups=video render input
+SupplementaryGroups=video render
 PAMName=login
 TTYPath=/dev/tty1
 StandardInput=tty
