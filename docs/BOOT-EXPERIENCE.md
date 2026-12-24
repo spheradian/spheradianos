@@ -12,6 +12,8 @@ Status: **draft for review, pre-implementation**. Nothing described here exists 
 
 ## 1. Vision
 
+> **Amended:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) changes where the boot ends: the sphere unrolls into the desktop of the workspace you arrive in. The last boot frame is the first desktop frame, and the sound ends at the same instant (ADR-019 §5.3 and §5.4).
+
 Spheradian is a sphere: windows live on its surface, trust domains are regions of it, and the Mini-Globe shows it from outside. The boot experience is the **first appearance of that same sphere**, and the desktop is where it ends up. The boot is not an intro video placed in front of the desktop; it is the desktop assembling itself.
 
 The sequence, in one sentence: *a seed of light appears in the dark, restless and alive; its own glow reveals the lattice of the sphere around it, region by region, as the system genuinely comes up; when the system is ready the seed releases, its shell sweeps past the viewer, and the viewer is standing inside the lit sphere, which is the desktop*.
@@ -336,7 +338,7 @@ Mapped to the distro milestones of DISTRO-DESIGN section 9. Each is done only wh
 | B1 | Static brand theme | A minimal Plymouth theme (dark field, still sphere) ships in the live-build recipe; `quiet` boot; text fallback and `Esc` work; QEMU test asserts clean exit and session start; budgets recorded | M0 image |
 | B2 | Animated 2D sequence | Timeline crate with unit and property tests; Ignite, Gather and loop animation in Plymouth; reduced-motion tier; frame-golden tests | B1 |
 | B3 | Honest progress and failure path | Readiness model driven by real events; failure fracture plus text; watchdog; fault-injection tests | B2 |
-| B4 | Compositor hand-off | `spheradian` renders the Resolve and Unfold phases; no-flicker hand-off on QEMU and real hardware; tier 3 and downgrade tests | M2 real compositor |
+| B4 | Compositor hand-off | `spheradian` renders the Resolve and Unfold phases; no-flicker hand-off on QEMU and real hardware; tier 3 and downgrade tests | M3 live system that starts the real desktop (ADR-019 §6) |
 | B5 | Procedural audio | Audio synth module, muted-aware playback, tests for the generator output and the gating logic | B4, PipeWire in the image |
 | B6 | Hardening and measurement | Budget measurements on real older hardware; photosensitivity test; manual checklist; password-prompt support | B4 |
 | B7 | First-boot integration | The sequence flows into the first-boot flow inside the sphere | M4 |

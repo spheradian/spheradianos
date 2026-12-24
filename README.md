@@ -50,7 +50,7 @@ SpheradianOS is in active **M0 / Boot Experience (B1–B3)** development:
 
 ## Roadmap
 
-> **Proposed reordering:** [ADR-016](docs/adr/ADR-016-first-usable-build-roadmap.md) redefines M2 as the *First Usable Build* (real apps on the sphere, controller and keyboard navigation, minimal Planisphere 2D mode, usability round 1). It moves B4 and B5 to M3 and adds **M6** for `arm64` / Raspberry Pi. The table below is the current plan until that ADR is accepted. The product vision is in [docs/PRODUCT-VISION.md](docs/PRODUCT-VISION.md).
+> **Proposed reordering:** [ADR-016](docs/adr/ADR-016-first-usable-build-roadmap.md) ties the milestones to releases and changes their order: real applications and a daily-use session (M2), domain isolation (M5), a live system (M3), then the installable atomic system (M4). It adds **M6** for `v1.0.0` and `arm64` / Raspberry Pi. The table below is the current plan until that ADR is accepted. The product vision is in [docs/PRODUCT-VISION.md](docs/PRODUCT-VISION.md).
 
 ### Distribution Milestones (`M0`–`M5`)
 
