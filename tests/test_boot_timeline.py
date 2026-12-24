@@ -92,7 +92,6 @@ class Stage1RealTime3DCameraEntry(unittest.TestCase):
         self.assertAlmostEqual(s0["fov_deg"], timeline.ENTRY_FOV_DEG, places=5)
         self.assertAlmostEqual(s0["orb_alpha"], 1.0, places=5)
         self.assertEqual(s0["dome_alpha"], 0.0)
-        self.assertEqual(s0["hud_alpha"], 0.0)
         self.assertFalse(s0["settled"])
 
     def test_camera_enters_sphere_monotonically_to_origin_without_overshoot(self):
@@ -108,7 +107,6 @@ class Stage1RealTime3DCameraEntry(unittest.TestCase):
         self.assertAlmostEqual(end["cam_z"], 0.0, places=5)
         self.assertAlmostEqual(end["fov_deg"], timeline.INTERIOR_FOV_DEG, places=5)
         self.assertAlmostEqual(end["dome_alpha"], 1.0, places=5)
-        self.assertAlmostEqual(end["hud_alpha"], 1.0, places=5)
         self.assertEqual(end["orb_alpha"], 0.0)
         self.assertTrue(end["settled"])
 
@@ -123,7 +121,6 @@ class Stage1RealTime3DCameraEntry(unittest.TestCase):
         self.assertEqual(s["wave_amp"], 0.0)
         self.assertEqual(s["veil_alpha"], 0.0)
         self.assertEqual(s["dome_alpha"], 1.0)
-        self.assertEqual(s["hud_alpha"], 1.0)
         self.assertTrue(s["settled"])
 
 

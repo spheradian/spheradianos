@@ -235,7 +235,6 @@ def camera_3d_state(t, reduced_motion=False):
             "orb_alpha": 0.0,
             "veil_alpha": 0.0,
             "dome_alpha": 1.0,
-            "hud_alpha": 1.0,
             "settled": True,
         }
 
@@ -266,9 +265,6 @@ def camera_3d_state(t, reduced_motion=False):
     # Interior 3D geodesic dome emerges as we cross inside the sphere.
     dome_alpha = smootherstep(0.32, 0.88, entry_u)
 
-    # Ergonomic P0/P1 HUD anchors (top context bar + persistent 2D minimap) settle in Act IV.
-    hud_alpha = smootherstep(ACT3_ENTER_SPHERE_END - 0.15, ACT4_SETTLE_END, t)
-
     return {
         "cam_z": cam_z,
         "fov_deg": fov_deg,
@@ -276,7 +272,6 @@ def camera_3d_state(t, reduced_motion=False):
         "orb_alpha": orb_alpha,
         "veil_alpha": veil_alpha,
         "dome_alpha": dome_alpha,
-        "hud_alpha": hud_alpha,
         "settled": t >= ACT4_SETTLE_END,
     }
 
