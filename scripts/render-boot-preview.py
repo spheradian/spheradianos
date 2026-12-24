@@ -316,20 +316,6 @@ def load_font(size):
     return ImageFont.load_default()
 
 
-def draw_wordmark(frame, t):
-    shown = smooth(10.9, 11.6, t)
-    if shown <= 0:
-        return
-    draw = ImageDraw.Draw(frame)
-    font = load_font(20)
-    text, spacing = "SPHERADIANOS", 9
-    widths = [draw.textlength(ch, font=font) for ch in text]
-    x = (WIDTH - sum(widths) - spacing * (len(text) - 1)) / 2
-    for ch, width in zip(text, widths, strict=True):
-        draw.text((x, HEIGHT - 78), ch, font=font, fill=scaled(DOMAIN_COLOURS[5], 0.75 * shown))
-        x += width + spacing
-
-
 def render_frame(args):
     index, signature = args
     t = index / FPS
@@ -338,7 +324,6 @@ def render_frame(args):
     seed = render_seed(t, phases)
     if seed:
         frame = ImageChops.add(frame, seed)
-    draw_wordmark(frame, t)
     buffer = io.BytesIO()
     frame.save(buffer, "JPEG", quality=90)
     return buffer.getvalue()

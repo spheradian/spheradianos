@@ -2,12 +2,11 @@
 //!
 //! ONE continuous, self-contained 3D awakening + exact Frame-0 synchronized audio:
 //!   - 0.00 - 0.85 s (Ignition): From pure obsidian #050810, the 3D sapphire glass
-//!     orb ignites and expands (scale 0.06 -> 1.00) with 3D occluded orbital rings
-//!     and SPHERADIAN wordmark.
+//!     orb ignites and expands (scale 0.06 -> 1.00) with 3D occluded orbital rings.
 //!   - 0.85 - 2.15 s (Awakening): Organic real-time fluid-glass harmonic waves ripple
 //!     across the translucent sapphire sphere.
 //!   - 2.15 - 2.75 s (Calibration): Waves damp smoothly into pure optical glass;
-//!     orbital rings lock; SPHERADIAN recedes cleanly.
+//!     orbital rings lock.
 //!   - 2.75 - 3.95 s (Sphere Entry): Zero-roll quintic camera dolly (z = 5.20 -> 0.00)
 //!     glides straight through the sapphire membrane (peak at MEMBRANE_CROSS_T = 3.35 s)
 //!     into the pure 3D icosahedral geodesic dome interior.
@@ -44,7 +43,6 @@ pub struct SceneState {
     pub veil_alpha: f32,
     pub dome_alpha: f32,
     pub mote_alpha: f32,
-    pub wordmark_alpha: f32,
     pub settled: bool,
 }
 
@@ -86,7 +84,6 @@ pub fn evaluate(t: f32, reduced_motion: bool) -> SceneState {
             veil_alpha: 0.0,
             dome_alpha: 0.0,
             mote_alpha: 0.0,
-            wordmark_alpha: 0.0,
             settled: true,
         };
     }
@@ -98,16 +95,14 @@ pub fn evaluate(t: f32, reduced_motion: bool) -> SceneState {
     let orb_scale = 0.06 + 0.94 * ignite;
     let base_orb_alpha = smooth(0.0, 0.35, t);
     let base_ring_alpha = 0.88 * smooth(0.30, 0.95, t);
-    let wm_in = 0.92 * smooth(0.45, 1.00, t);
 
     // 2. Organic fluid-glass waves (0.25 -> 2.75 s), damping cleanly to pure optical glass
     let wave_in = smooth(0.25, 0.85, t);
     let wave_out = 1.0 - smootherstep(AWAKEN_END, CALIBRATE_END, t);
     let wave_amp = 0.066 * wave_in * wave_out;
 
-    // 3. Ring calibration lock & wordmark fade before entering the sphere
+    // 3. Ring calibration lock before entering the sphere
     let ring_lock = smootherstep(AWAKEN_END, CALIBRATE_END, t);
-    let wm_out = 1.0 - smooth(AWAKEN_END, CALIBRATE_END - 0.10, t);
 
     // 4. Zero-roll quintic camera dolly z = 5.20 -> 0.00 straight into the sphere
     let entry_u = smootherstep(CALIBRATE_END, ENTRY_END, t);
@@ -147,7 +142,6 @@ pub fn evaluate(t: f32, reduced_motion: bool) -> SceneState {
         veil_alpha,
         dome_alpha,
         mote_alpha,
-        wordmark_alpha: wm_in * wm_out,
         settled: t >= DISSOLVE_END,
     }
 }

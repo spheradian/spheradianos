@@ -39,16 +39,6 @@ ring_front_sprite = Sprite(rf);
 ring_front_sprite.SetPosition(CX - rf.GetWidth() / 2, CY - rf.GetHeight() / 2, 13);
 ring_front_sprite.SetOpacity(0.88);
 
-wm_raw = Image("wordmark.png");
-wm_scale = H / 720.0;
-if (wm_scale < 0.85) wm_scale = 0.85;
-if (wm_scale > 2.2) wm_scale = 2.2;
-wm_w = Math.Int(wm_raw.GetWidth() * wm_scale);
-wm_h = Math.Int(wm_raw.GetHeight() * wm_scale);
-wm_sprite = Sprite(wm_raw.Scale(wm_w, wm_h));
-wm_sprite.SetPosition(CX - wm_w / 2, Math.Int(H * 0.785) - wm_h / 2, 18);
-wm_sprite.SetOpacity(0.92);
-
 seg_img = Image("seg-ready.png");
 seg_w = seg_img.GetWidth();
 seg_h = seg_img.GetHeight();

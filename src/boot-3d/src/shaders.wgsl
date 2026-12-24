@@ -1,12 +1,12 @@
 // SpheradianOS Real-Time 3D Boot Shaders (Path A / Atmosphere B)
 // Clean-room WGSL: Obsidian depth + volumetric sapphire/ice-cyan organic glass sphere
-// + 3D orbital gimbal rings + interior icosahedral geodesic dome + ergonomic P0/P1 HUD.
+// + 3D orbital gimbal rings + interior icosahedral geodesic dome.
 
 struct Globals {
     view_proj: mat4x4<f32>,
     cam_pos: vec4<f32>,    // xyz = camera pos, w = time
     params0: vec4<f32>,    // x = wave_amp, y = orb_alpha, z = ring_alpha, w = veil_alpha
-    params1: vec4<f32>,    // x = dome_alpha, y = mote_alpha, z = aspect, w = hud_alpha
+    params1: vec4<f32>,    // x = dome_alpha, y = mote_alpha, z = aspect, w = orb_scale
     ring_rot: mat4x4<f32>, // dynamic orbital ring calibration transform
 };
 
@@ -305,31 +305,4 @@ fn fs_mote(in: MoteOut) -> @location(0) vec4<f32> {
     }
     let glow = exp(-r2 * 4.2);
     return vec4<f32>(in.color.rgb, in.color.a * glow * g.params1.y);
-}
-
-// ============================================================================
-// 6. CRISP 2D SCREEN-SPACE HUD & WORDMARK OVERLAY
-// ============================================================================
-
-struct HudIn {
-    @location(0) pos: vec2<f32>,
-    @location(1) color: vec4<f32>,
-};
-
-struct HudOut {
-    @builtin(position) clip_pos: vec4<f32>,
-    @location(0) color: vec4<f32>,
-};
-
-@vertex
-fn vs_hud(in: HudIn) -> HudOut {
-    var out: HudOut;
-    out.clip_pos = vec4<f32>(in.pos, 0.0, 1.0);
-    out.color = in.color;
-    return out;
-}
-
-@fragment
-fn fs_hud(in: HudOut) -> @location(0) vec4<f32> {
-    return in.color;
 }

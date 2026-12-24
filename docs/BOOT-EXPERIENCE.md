@@ -12,6 +12,8 @@ Status: **draft for review, pre-implementation**. Nothing described here exists 
 
 ## 1. Vision
 
+> **Amended:** [ADR-019](adr/ADR-019-fixed-desktop-spherical-transitions.md) changes where the boot ends: the sphere unrolls into the desktop of the workspace you arrive in. The last boot frame is the first desktop frame, and the sound ends at the same instant (ADR-019 §5.3 and §5.4).
+
 Spheradian is a sphere: windows live on its surface, trust domains are regions of it, and the Mini-Globe shows it from outside. The boot experience is the **first appearance of that same sphere**, and the desktop is where it ends up. The boot is not an intro video placed in front of the desktop; it is the desktop assembling itself.
 
 The sequence, in one sentence: *a seed of light appears in the dark, restless and alive; its own glow reveals the lattice of the sphere around it, region by region, as the system genuinely comes up; when the system is ready the seed releases, its shell sweeps past the viewer, and the viewer is standing inside the lit sphere, which is the desktop*.
@@ -74,7 +76,7 @@ Times are targets measured from the first frame drawn, on a mid-range 2020 lapto
 | Gather | Plymouth | The speck grows into a small, soft, *living* seed of light: its outline is never still, it breathes and ripples. Nothing else is visible yet | A faint, slow breath of air and two soft low notes as the seed gains body | Loops indefinitely if the boot is slow; never speeds up artificially |
 | Wake | Plymouth, `systemd` | The seed's glow starts to reach its surroundings: arcs of the sphere's lattice emerge from the dark, lit only by the seed. Each region becomes visible when its real milestone completes (root mounted, devices settled, session services ready). The seed grows more agitated as more of the system is in motion | One soft bell per region that wakes, climbing the scale; the pad swells | Section 4. Agitation is driven by real activity, bounded by the photosensitivity limits of section 8 |
 | Resolve | Hand-off | Session ready: the seed draws in, brightens toward a hot core (the one moment the palette leaves its base hue), and the compositor takes over on that frame | A short, quickening run of soft bell notes climbs as the seed draws in (if enabled) | Section 5. A bounded bloom, not a full-screen white flash |
-| Unfold | Compositor | The seed releases: a shell of light expands outward and passes *through the viewer*. Where it passes, the lattice stays lit and becomes the desktop surface. The viewer is now inside the sphere. Motion settles to stillness; the Mini-Globe fades in; a small wordmark may appear near a pole and fade | The run lands on an original, consonant chord with a slow attack that decays gently into silence | About 0.8 to 1.2 s; input is already live; no hold on a logo |
+| Unfold | Compositor | The seed releases: a shell of light expands outward and passes *through the viewer*. Where it passes, the lattice stays lit and becomes the desktop surface. The viewer is now inside the sphere. Motion settles to stillness; the Mini-Globe fades in. No name or wordmark is drawn: the sphere is the identity | The run lands on an original, consonant chord with a slow attack that decays gently into silence | About 0.8 to 1.2 s; input is already live; no hold on a logo |
 
 Three properties make each boot its own while staying testable:
 
@@ -336,7 +338,7 @@ Mapped to the distro milestones of DISTRO-DESIGN section 9. Each is done only wh
 | B1 | Static brand theme | A minimal Plymouth theme (dark field, still sphere) ships in the live-build recipe; `quiet` boot; text fallback and `Esc` work; QEMU test asserts clean exit and session start; budgets recorded | M0 image |
 | B2 | Animated 2D sequence | Timeline crate with unit and property tests; Ignite, Gather and loop animation in Plymouth; reduced-motion tier; frame-golden tests | B1 |
 | B3 | Honest progress and failure path | Readiness model driven by real events; failure fracture plus text; watchdog; fault-injection tests | B2 |
-| B4 | Compositor hand-off | `spheradian` renders the Resolve and Unfold phases; no-flicker hand-off on QEMU and real hardware; tier 3 and downgrade tests | M2 real compositor |
+| B4 | Compositor hand-off | `spheradian` renders the Resolve and Unfold phases; no-flicker hand-off on QEMU and real hardware; tier 3 and downgrade tests | M3 live system that starts the real desktop (ADR-019 §6) |
 | B5 | Procedural audio | Audio synth module, muted-aware playback, tests for the generator output and the gating logic | B4, PipeWire in the image |
 | B6 | Hardening and measurement | Budget measurements on real older hardware; photosensitivity test; manual checklist; password-prompt support | B4 |
 | B7 | First-boot integration | The sequence flows into the first-boot flow inside the sphere | M4 |
@@ -418,7 +420,7 @@ Structure: about 1 s of darkness, about 5.5 s of action, about 3 s of hold.
 | 2. Organic inside structure | Yes: a living seed inside the sphere's regular lattice | The seed's restlessness is driven by real boot activity and a per-boot signature, so it is alive in fact, not by animation |
 | 3. One hue, one exception | The discipline is kept: a restrained base and a single hot moment at Resolve | A different palette entirely; colour arrives per region as information (trust domains) |
 | 4. Rising curve and release | Yes | The curve is elastic and the release is triggered by the real "session ready" event (vision principle 8). On a slow boot the tension holds; it never fakes a climax |
-| 5. Mark as consequence | Yes, in spirit | The consequence of the release is not a logo but the desktop itself. An optional small wordmark is secondary and transient |
+| 5. Mark as consequence | Yes, in spirit | The consequence of the release is not a logo but the desktop itself. No wordmark is drawn during the boot (removed 2026-11-30: a flat name over the lit scene broke principles 6 and 7) |
 | 6. Start from nothing | Yes: true black matched to the bootloader background, then a faint speck | Also solves a technical problem: dark first frames hide driver and mode hand-offs |
 | 7. Depth and camera | Yes | The reference's camera pushes *toward* the energy and then cuts away. Ours lets the released shell pass through the viewer, ending *inside* the lit sphere with no cut |
 | 8. Calm hold | The stillness is kept | The hold is a live, usable desktop instead of three seconds of logo |

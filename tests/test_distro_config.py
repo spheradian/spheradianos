@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shlex
 import tempfile
 import unittest
@@ -55,6 +56,14 @@ class DistroConfigTests(unittest.TestCase):
         )
         self.assertTrue(pin_file.is_file())
         self.assertIn("Pin: release n=trixie", pin_file.read_text(encoding="utf-8"))
+        # The pin stops working once the hook removes the trixie source, and the
+        # binary stage's apt-get upgrade then reinstalled sid's plymouth in the
+        # shipped initramfs. Only a hold keeps the downgrade.
+        hook = (REPO_ROOT / "config" / "hooks" / "live" / "0005-plymouth-trixie.hook.chroot").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(hook, r"(?m)^apt-mark hold plymouth libplymouth5$")
+        self.assertLess(hook.index("apt-mark hold"), hook.index("update-initramfs -u"))
 
     def test_console_grade_fluidity_config_exists(self) -> None:
         zram_cfg = (
@@ -97,6 +106,10 @@ class DistroConfigTests(unittest.TestCase):
         self.assertIn("Slice=spheradian-session.slice", service)
         self.assertIn("ConditionKernelCommandLine=!spheradian.session=console", service)
         self.assertIn("User=spheradian", service)
+        # seatd opens input devices for the compositor. With the input group, every
+        # program in the session could open them too.
+        groups = re.findall(r"^SupplementaryGroups=(.*)$", service, re.MULTILINE)
+        self.assertEqual([set(line.split()) for line in groups], [{"video", "render"}])
         # Conflicts= is applied when the boot transaction is built, before the
         # condition is checked, so it would stop the tty1 getty even when the
         # session is then skipped (spheradian.session=console): no shell at all.
@@ -127,6 +140,25 @@ class DistroConfigTests(unittest.TestCase):
         # scripts/boot-test.py cuts spheradian's output out of the journal between these.
         self.assertIn("spheradian-session: starting spheradian", launcher)
         self.assertIn("falling back to foot", launcher)
+
+    def test_session_cannot_gain_privileges(self) -> None:
+        unit = (
+            REPO_ROOT
+            / "config"
+            / "includes.chroot"
+            / "etc"
+            / "systemd"
+            / "system"
+            / "spheradian-session.service"
+        )
+        service = self._parse_unit_sections(unit)["Service"]
+        for setting in (
+            ("NoNewPrivileges", "yes"),
+            ("CapabilityBoundingSet", ""),
+            ("RestrictSUIDSGID", "yes"),
+            ("LockPersonality", "yes"),
+        ):
+            self.assertIn(setting, service)
 
     def test_spheradian_is_built_against_the_image_glibc(self) -> None:
         # Built on the CI host it linked GLIBC_2.43 symbols, which trixie (2.41)

@@ -15,7 +15,7 @@ THEMES_IN_IMAGE = "/usr/share/plymouth/themes"
 THEMES = CHROOT / THEMES_IN_IMAGE.lstrip("/")
 INITRAMFS = CHROOT / "etc" / "initramfs-tools"
 ANIMATED, STILL = "spheradian", "spheradian-still"
-# Shared volumetric sapphire orb + split 3D rings + wordmark + capsules (both themes).
+# Shared volumetric sapphire orb + split 3D rings + capsules (both themes); no wordmark.
 THEME_BUDGET_BYTES = 128 * 1024
 AUDIO_SUFFIXES = {".wav", ".ogg", ".mp3", ".flac", ".opus"}
 
@@ -121,8 +121,9 @@ class GeneratedFiles(unittest.TestCase):
     def test_themes_ship_no_binary_audio_and_no_stored_video_frames(self):
         suffixes = [p.suffix.lower() for p in theme_files()]
         self.assertFalse(AUDIO_SUFFIXES & set(suffixes))
-        # 7 shared procedural RGBA primitives (aura, orb, ring-back, ring-front, wordmark, 2 capsules)
-        self.assertEqual(suffixes.count(".png"), 7)
+        # 6 shared procedural RGBA primitives (aura, orb, ring-back, ring-front, 2 capsules)
+        self.assertEqual(suffixes.count(".png"), 6)
+        self.assertNotIn("wordmark.png", [p.name for p in theme_files()])
 
 
 class InitramfsIntegration(unittest.TestCase):

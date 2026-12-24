@@ -112,6 +112,29 @@ class TimeoutEvidenceTests(unittest.TestCase):
             self.assertIn(str(saved[0]), stderr)
 
 
+class GraphicalTypingTests(unittest.TestCase):
+    """The graphical session must react to the keyboard, not only show a prompt."""
+
+    def terminal(self, text_rows):
+        width, height = 1280, 800
+        pixels = bytearray(bytes((5, 8, 16)) * (width * height))
+        for top in text_rows:
+            for y in range(top, top + 14):
+                start = (y * width + 24) * 3
+                pixels[start : start + 8 * 3] = bytes((235, 243, 250)) * 8
+        return boot_test.Frame(f"P6\n{width} {height}\n255\n".encode() + bytes(pixels))
+
+    def test_a_prompt_alone_is_not_typed_output(self) -> None:
+        self.assertFalse(self.terminal([20]).shows_terminal_output())
+
+    def test_a_terminal_filled_to_the_last_line_is_typed_output(self) -> None:
+        rows = range(20, 760, 18)
+        self.assertTrue(self.terminal(rows).shows_terminal_output())
+
+    def test_a_bright_screen_is_not_typed_output(self) -> None:
+        self.assertFalse(boot_test.Frame(ppm(1280, 800, 200)).shows_terminal_output())
+
+
 class SerialLogTests(unittest.TestCase):
     """A failed boot prints what the guest wrote to its serial port."""
 
