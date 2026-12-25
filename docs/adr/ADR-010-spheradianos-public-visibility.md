@@ -64,13 +64,12 @@ All items must be done before the visibility switch.
 **History and metadata audit**
 
 - [x] **Secret scan across all history.** Run `gitleaks` over every branch and every commit, not only the PR diff. Any finding means the secret is rotated, and the history is rewritten *before* publication.
-  - 2026-11-22: `gitleaks git --log-opts=--all` scanned 67 commits on all remote branches. No leaks found. Run it again immediately before the switch to cover later commits.
+  - Results: see private tracker.
 - [ ] **Issues, PRs, comments, and Actions logs.** Review them all. They become public along with the code. Anything that belongs in `spheradian/security` is moved there, and the original is edited or deleted.
 - [x] **Roadmap project.** `SpheradianOS — Roadmap` becomes public along with the repository.
   - 2026-11-28: the roadmap moved from the approver's personal Project `#5` to the organization, as [Project `#2`](https://github.com/orgs/spheradian/projects/2), and was made public. The desktop roadmap moved the same way, as [Project `#1`](https://github.com/orgs/spheradian/projects/1). The personal Projects `#5` and `#6` are closed. Project items link only to `spheradian/spheradianos` and `spheradian/spheradian` issues and pull requests, so nothing from `spheradian/security` is exposed. Recheck the items for security-impact wording before the switch, as for issues and PRs above.
 - [ ] **Commit author identity.** Accept that commit author names and e-mail addresses become public, or rewrite them to a noreply address before publication.
 - [ ] **Stale branches.** Delete remote branches that should not be published (for example `backup/*`, abandoned experiments).
-  - 2026-11-22: `backup/*` exists only locally and was never pushed. The remote branches whose PRs were already merged were deleted: `ci/code-security-reviewers` (`#18`), `claude/adr-009-renumber-accepted` (`#21`), `claude/planning-progress-66bfed` (`#22`), and `claude/project-progress-review-2c45ab` (`#20`). Each pointed at its PR's merged head, so no work was lost. Remaining: enable *Automatically delete head branches* in the repository settings, and check the branch list again just before the switch.
 
 **Repository hygiene**
 
@@ -78,9 +77,7 @@ All items must be done before the visibility switch.
 - [ ] **Private vulnerability reporting.** Enable it in the repository settings right after the visibility switch. GitHub does not offer it on this private repository, so the button that `SECURITY.md` links to does not work until then.
 - [ ] **GitHub protections.** Enable secret scanning and push protection, and protect `main` as in `ENGINEERING-PLAN.md` §5.3 and rollout step 1.
 - [ ] **Workflow review for public triggers.** Confirm no workflow runs untrusted fork code with secrets or write permissions (`pull_request_target`, self-hosted runners, `secrets.*` on fork PRs). Confirm third-party actions stay pinned by SHA. This includes the PR reviewers proposed in PR `#18`.
-  - 2026-11-22 review of `ci.yml`, `claude-review.yml`, and `image-boot.yml` on `main`. No workflow uses `pull_request_target` or self-hosted runners. Default permissions are empty or read-only, every checkout sets `persist-credentials: false`, actions are pinned by SHA, and downloaded binaries (`actionlint`, `opengrep`) are checked by SHA-256. The Claude jobs run only for same-repository PRs or for `@claude` mentions from owners, members, and collaborators, with `allow_fork_prs: false`, and fork PRs do not receive secrets. `image-boot.yml` builds fork code with `sudo` only on ephemeral GitHub-hosted runners, with no secrets.
-  - `id-token: write` in both Claude jobs is required: without a `github_token` input, `claude-code-action` exchanges the job's OIDC token for a Claude GitHub App installation token. Dropping it is only possible together with passing `github_token: ${{ secrets.GITHUB_TOKEN }}`, so that comments are posted as `github-actions[bot]`.
-  - Remaining: after the switch, set *Require approval for all external contributors* for fork PR workflow runs, so that the 45-minute boot job does not run unreviewed.
+  - Results: see private tracker.
 - [x] **Wording.** Update text that says the repository is private (`README.md`, `docs/ARCHITECTURE.md`, ADR-001, ADR-003, `ENGINEERING-PLAN.md` §5.3).
   - 2026-11-22: updated `README.md`, `docs/ARCHITECTURE.md`, `docs/architecture/index.html`, `docs/architecture/spheradianos.excalidraw`, `ENGINEERING-PLAN.md` §5.3, ADR-001 §7, and ADR-003 (status and §4). Mentions of the private `spheradian/security` repository and of the "See private tracker" rule stay as they are. These texts describe the state *after* the switch, so they must not reach `main` before it: merge them together with the visibility switch.
 - [x] **Claims about other distributions.** Re-verify them in `docs/BOOT-EXPERIENCE.md` §10, which that section itself flags for re-checking "before any public statement".
