@@ -59,7 +59,7 @@ We decide:
   - the transitions: which ones exist, their timing budgets, and their rules;
   - the end of the boot sequence: visual, sound, input, failure, and reduced motion;
   - how the seam and the transitions are measured;
-  - amendments to ADR-005, ADR-007, ADR-009, ADR-014, ADR-015, ADR-016, `BOOT-EXPERIENCE.md`, `BOOT-CONTINUUM.md`, and `PRODUCT-VISION.md`.
+  - amendments to ADR-005, ADR-007, ADR-009, ADR-014, ADR-015, ADR-016, ADR-017, `BOOT-EXPERIENCE.md`, `BOOT-CONTINUUM.md`, and `PRODUCT-VISION.md`.
 - **Out of scope:**
   - pixel-level design of the desktop, tuned in `spheradian/spheradian`;
   - the boot's earlier acts, Ignition to Sphere Entry, which keep their design;
@@ -249,11 +249,12 @@ Interface colours. `tests/test_interface_colours.py` reads both tables and check
     - In M2, "hosting real Wayland applications on the sphere" becomes "on the fixed desktop".
     - "Minimal Planisphere" becomes "the fixed desktop with workspaces and the transitions of §5.2".
     - The seamless boot arrival (visual and sound) stays in M3, because it needs an image that starts the real desktop.
-    - The immersive Sphere is removed (§5.4 there), and `wgpu` stays only for the boot animation.
+    - The immersive Sphere is removed from its table of deferred items, and `wgpu` stays only for the boot animation.
   - **ADR-005:** The boot sound ends at `T_arrive` and is scheduled by the device's reported output delay, not from the moment the player is spawned (§5.3).
   - **ADR-007:** The `cage` hand-off stays as it is, with its known gap, until the compositor owns the boot layer and the seam (M3).
   - **ADR-009:** Render levels apply only to the boot animation.
   - **ADR-014:** The "Session RAM, Sphere" budget has no subject any more. The Planisphere budget becomes the default session budget.
+  - **ADR-017:** There is no switch between presentations, and the console overlay belongs to the fixed desktop.
   - **`BOOT-EXPERIENCE.md`:** §1 (the viewer arrives in the desktop of a workspace, not inside the sphere), §3 (the Unfold row), §5 (the compositor owns the seam), and §12 (the B4 and B5 targets).
   - **`docs/BOOT-CONTINUUM.md`:** The dissolve act ends in the unroll and the arrival frame. `boot-handoff.json` gains the arrival contract: the desktop's first frame, `T_arrive`, and the cross-fade length.
   - **`PRODUCT-VISION.md`:**
