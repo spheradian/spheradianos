@@ -52,9 +52,9 @@ Isolation now comes before the atomic system. A phase starts only when the gate 
 |---|---|---|---|
 | `v0.1.0` | **M2** · Real applications | Clipboard, popups, client cursors, move, resize, maximize, close; the fixed 2D desktop with compositor-drawn title strips; a `.deb`. Runs as a window on an existing desktop | `foot`, Firefox and a GTK application open, show menus, copy, paste and resize in an automated CI test. Three outside people install the `.deb` without help |
 | `v0.2.0` | **M2** · Daily-use session | A login session with direct DRM/KMS and `libinput`, without `cage`; client windows drawn by the GPU without a CPU copy; taskbar with search and workspaces; the transitions of ADR-019; screen lock; suspend and resume; two monitors; screen sharing with consent; X11 applications through a separate bridge | The maintainer works in it for 10 consecutive working days. Idle cost stays under 1% of a core. A compositor failure returns to the login screen |
-| `v0.3.0` | **M5** · Isolation | A launcher that gives each application its domain, with separate files, processes and network (`#13`, `spheradian#24`); one Wayland connection per domain, which decides the colour and seal; copy rules between domains; "open in quarantine" | Automated tests show that a domain cannot read the files, capture the screen or use the denied network of another. An application that lies about its name does not change colour. An outside person with security experience reviews the design. Usability round 1 is run (§5.3) |
+| `v0.3.0` | **M5** · Isolation | A launcher that runs each application in its own container, at one of the first three levels of [ADR-020](ADR-020-one-container-per-application.md) (`#13`, `spheradian#24`); one Wayland connection per container, which decides the colour and seal; copy rules between levels; "open in quarantine" | Automated tests show that an application cannot read the files, capture the screen or use the denied network of another. An application that lies about its name does not change colour. An outside person with security experience reviews the design. Usability round 1 is run (§5.3) |
 | `v0.4.0` | **M3** · Live system | An image that starts the `v0.3.0` desktop, with browser, Wi-Fi, audio and firmware (`#8`, `#10`); the boot arrival of ADR-019 (`#7`, `#16`) | Works on three real computers, one of them from about 2011–2013. The ADR-014 budgets are measured and fixed |
-| `v0.5.0` | **M4** · Installable and atomic | Installer, first boot, image builder, signed updates and rollback (ADR-013, `#11`, `#12`); SBOM | Install, update and roll back without a terminal. An update interrupted half-way still boots |
+| `v0.5.0` | **M4** · Installable and atomic | Installer, first boot, image builder, signed updates and rollback (ADR-013, `#11`, `#12`); the other two levels of ADR-020 and updates of application images; SBOM | Install, update and roll back without a terminal. An update interrupted half-way still boots |
 | `v1.0.0` | **M6** · Stable and `arm64` | Raspberry Pi 4 and 5 image; complete controller navigation | 60 days with no reported data loss or failed update, no open high-severity security problem, and someone besides the maintainer able to publish a release |
 
 - **Until the `v0.3.0` gate passes, no public text calls a trust domain a security boundary.**
@@ -87,7 +87,7 @@ Isolation now comes before the atomic system. A phase starts only when the gate 
 | New features in the niri-based workstation | Not planned; it stays as a reference |
 | Seamless boot arrival and boot sound | The image starts the real desktop (`v0.4.0`) |
 | Command layer on `brush` (ADR-017) | People using `v0.3.0` ask for automation |
-| microVM for the quarantine domain | The isolation of `v0.3.0` is reviewed and stable |
+| microVM for the quarantine level | `v1.0.0` is out, and the isolation of `v0.3.0` is reviewed and stable (ADR-020) |
 
 ## 6. Consequences and Trade-offs
 
