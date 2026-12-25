@@ -53,11 +53,11 @@ Flatpak may return later as one more source of applications, under the same rule
 
 | Badge | Network | Personal files | Also guaranteed |
 |---|---|---|---|
-| `DISP-RED // QUARANTINE` | Only if the person turns it on | None | A new container every time, deleted on exit |
+| `DISP-RED // QUARANTINE` | Only if the person turns it on | None | Cannot see other applications. A new container every time, deleted on exit |
 | `UNTRUSTED // NETWORK` | Yes, without the local network | Only what the person picks | Cannot see other applications |
 | `ISOLATED // SANDBOX` | No | Only what the person picks | Cannot see other applications |
-| `TRUSTED // VERIFIED` | Allowed destinations only | One work folder | The image is signed, and checked before it starts |
-| `DOM0 // CORE-VAULT` | No | Its own encrypted store | Accepts no copy from other levels |
+| `TRUSTED // VERIFIED` | Allowed destinations only | One work folder, which no other application gets unless the person picks it for both | Cannot see other applications. The image is signed, and checked before it starts |
+| `DOM0 // CORE-VAULT` | No | Its own encrypted store | Cannot see other applications. Accepts no copy from other levels |
 | `NO ISOLATION` | Not limited | Not limited | Nothing. For anything that runs outside a container |
 
 ### 5.3 The rules
@@ -96,7 +96,7 @@ The dates do not change. If time runs short in `v0.3.0`, the list of application
 
 ## 7. Validation
 
-- **Proof of concept, one week, before `v0.3.0`.** Firefox on Fedora and `foot` on Debian, each in its container, both in the compositor.
+- **Proof of concept, one week, in `v0.2.0`.** Firefox on Fedora and `foot` on Debian, each in its container, both in the compositor.
   - It passes if neither can reach the files, the processes or the windows of the other.
   - It records disk space, memory and start-up time on an ADR-014 machine.
   - It checks that rootless containers still work when only the launcher may create user namespaces.
