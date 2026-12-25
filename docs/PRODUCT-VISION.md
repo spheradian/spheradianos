@@ -15,7 +15,7 @@ This document says what Spheradian and SpheradianOS are meant to feel like and w
 | Commitment | What it means | Where it is decided |
 |---|---|---|
 | **Console feel** | Boots straight into the interface; updates happen in the background and cannot break the system; suspend and resume are the normal way to stop; everything works with a game controller and a keyboard as well as a mouse; nothing to configure before you can use it | §3; ADR-002 (zero-prompt boot); ADR-013 (atomic updates, planned); ADR-016 (controller navigation in the first usable build) |
-| **Security between secureblue and Qubes OS** | A hardened, immutable, signed base, as in secureblue. Applications isolated per trust domain, as in Qubes, but with kernel isolation (namespaces, seccomp, cgroups) instead of one virtual machine per domain. An optional lightweight VM only for the highest-risk domain, on hardware that can afford it | §4; ADR-008 (three pillars, reserved); M5 |
+| **Security between secureblue and Qubes OS** | A hardened, immutable, signed base, as in secureblue. Each application in its own container, with the distribution that it recommends or that you choose, and with kernel isolation (namespaces, seccomp, cgroups) instead of a virtual machine. An optional lightweight VM only for the highest-risk level, on hardware that can afford it | §4; ADR-020; ADR-008 (three pillars, reserved); M5 |
 | **Innovation in both modes** | The spherical desktop is the main presentation. The 2D mode, **Planisphere**, is the same design projected flat, not a plain fallback. Someone on a Raspberry Pi 3 should still feel they are using something new | §5; ADR-015 |
 | **Runs on modest and portable hardware** | `amd64` first. Then `arm64`, with Raspberry Pi 4 and 5 as reference boards. Measured budgets for RAM, disk, and frame time, enforced in CI | §6; ADR-014 |
 
@@ -36,12 +36,12 @@ What "feels like a console" means in practice. These are the rules the UI and th
 | | secureblue | **Spheradian** | Qubes OS |
 |---|---|---|---|
 | Base system | Hardened, immutable Fedora Atomic image | Hardened, immutable Debian-based image (ADR-013) | Xen hypervisor with template VMs |
-| Isolation unit | Application sandboxing (Flatpak, hardening) | **Trust domain**: a set of applications isolated by the kernel (namespaces, seccomp, cgroups v2), M5 | One virtual machine per domain |
+| Isolation unit | Application sandboxing (Flatpak, hardening) | **One container per application**, isolated by the kernel (namespaces, seccomp, cgroups v2). The trust domain is its level of protection (ADR-020), M5 | One virtual machine per domain |
 | Highest-risk work | Same as other apps | Optional microVM (KVM) for `QUARANTINE`, on capable hardware only | Disposable VMs |
 | Hardware needed | Modest | Modest, down to Raspberry Pi | IOMMU, a lot of RAM, x86 only |
 | How isolation is shown | Not visible in the UI | **The sphere is organized by domain**; compositor-drawn borders that applications cannot fake | Colored window borders |
 
-The microVM option is a proposal to evaluate in M5, not a decision. Until M5, no material may call trust domains a security boundary.
+The microVM comes after `v1.0.0` (ADR-020). Until M5, no material may call trust domains a security boundary.
 
 ## 5. Two presentations, one design
 
