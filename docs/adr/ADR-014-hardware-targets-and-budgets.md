@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
-> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the Planisphere RAM budget the default session budget; the Sphere budget applies only to the experimental presentation.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the Planisphere RAM budget the session budget. The Sphere budget no longer applies.
 
 ## 1. Executive Summary
 
