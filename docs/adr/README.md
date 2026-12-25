@@ -19,7 +19,7 @@ This directory stores Architecture Decision Records for **SpheradianOS**, per `d
 | [ADR-012](ADR-012-implementation-language-policy.md) | Implementation Language Policy: Rust for What Ships, Scripts for What Builds | Proposed | 2026-11-23 |
 | [ADR-014](ADR-014-hardware-targets-and-budgets.md) | Hardware Targets, Reference Machines, and Resource Budgets (`amd64` First, `arm64` Raspberry Pi Second) | Proposed | 2026-11-23 |
 | [ADR-015](ADR-015-planisphere-2d-presentation.md) | Planisphere, the 2D Presentation of Spheradian as a First-Class Experience | Proposed | 2026-11-23 |
-| [ADR-016](ADR-016-first-usable-build-roadmap.md) | Roadmap Reordering: First Usable Build Before Boot Polish | Proposed | 2026-11-23 |
+| [ADR-016](ADR-016-first-usable-build-roadmap.md) | Roadmap Reordering: First Usable Build Before Boot Polish | Accepted | 2026-11-23 |
 | [ADR-017](ADR-017-command-layer-on-brush.md) | A Command Layer for Spheradian Built on the `brush` Crates (Depend, Do Not Fork) | Proposed | 2026-11-28 |
 | [ADR-018](ADR-018-debian-sid-rolling-base.md) | Debian `sid` Rolling Base with Temporary `trixie` Plymouth Pin | Accepted | 2026-11-29 |
 | [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) | A Fixed Workstation Desktop, Spherical Transitions, and a Seamless Boot Arrival | Accepted | 2026-11-30 |

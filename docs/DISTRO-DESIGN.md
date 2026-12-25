@@ -127,16 +127,18 @@ Keeping the distro recipe separate prevents distribution concerns from leaking i
 
 ## 9. Milestones
 
-> [ADR-016](adr/ADR-016-first-usable-build-roadmap.md) proposes the order M2, M5, M3, M4, tied to releases `v0.1.0`–`v0.5.0`, and adds M6 (`arm64`, `v1.0.0`).
+[ADR-016](adr/ADR-016-first-usable-build-roadmap.md) §5.1 ties the milestones to releases and sets their order and their gates. Milestone numbers are names, not an order.
 
-| # | Milestone | Done when |
-|---|---|---|
-| M0 | Base image | `minbase` live ISO boots in QEMU to a shell; manifest and size budget recorded |
-| M1 | Prototype session | The current Spheradian prototype launches on that image as a windowed app under a stub compositor or kiosk session |
-| M2 | Real compositor | Smithay session boots; one real client (terminal) renders on the sphere |
-| M3 | Usable desktop | Browser, files, terminal, network, audio, launcher; low-power profile |
-| M4 | Installable | Installer, signed APT repo, first-boot flow, update path |
-| M5 | Isolation | Per-domain sandboxing makes trust domains enforceable |
+| # | Release | Milestone | Done when |
+|---|---|---|---|
+| M0 | | Base image | `minbase` live ISO boots in QEMU to a shell; manifest and size budget recorded |
+| M1 | | Prototype session | The Spheradian prototype launches on that image as a windowed app under a stub compositor or kiosk session |
+| M2 | `v0.1.0` | Real applications | A terminal, a browser and a GTK application are usable in the fixed 2D desktop, as a window on an existing system |
+| M2 | `v0.2.0` | Daily-use session | The desktop owns the screen, and the maintainer works in it for 10 consecutive working days |
+| M5 | `v0.3.0` | Isolation | Each application runs in its own container, and tests show what it is denied |
+| M3 | `v0.4.0` | Live system | An image that starts that desktop works on three real computers |
+| M4 | `v0.5.0` | Installable and atomic | Install, update and roll back without a terminal |
+| M6 | `v1.0.0` | Stable and `arm64` | Raspberry Pi 4 and 5 image, and 60 days with no reported data loss or failed update |
 
 M1 is the earliest point at which the distro is demonstrable, and it does not depend on the Wayland compositor work.
 
