@@ -92,4 +92,4 @@ The name joins *sphere* with *radian*, after the steradian, the unit of solid an
 3. Domain and trademark registration under Fabrintek (ADR-011 §7, step 7).
 4. Commit the three-pillar positioning ADR (Privacy, Security, Old Computers) as ADR-008.
 5. ADR-013, the atomic system layer: image builder and format, update and rollback mechanism, filesystem layout, memory management. It must also settle how this changes `apt` upgrades (`DISTRO-DESIGN.md` §4), the host-only initramfs (ADR-006), and the role of `live-build` (ADR-011 §6).
-6. Accept or amend ADR-014 (hardware targets, `arm64`), ADR-015 (Planisphere), and ADR-016 (roadmap); see [PRODUCT-VISION.md](PRODUCT-VISION.md). The three-pillar ADR (item 4) must drop its `amd64`-only exclusion before it is committed.
+6. Accept or amend ADR-014 (hardware targets, `arm64`) and ADR-015 (Planisphere); see [PRODUCT-VISION.md](PRODUCT-VISION.md). The three-pillar ADR (item 4) must drop its `amd64`-only exclusion before it is committed.

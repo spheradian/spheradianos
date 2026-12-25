@@ -1,7 +1,7 @@
 # ADR-016: Roadmap Reordering: First Usable Build Before Boot Polish
 
 **Date:** 2026-11-23  
-**Status:** Proposed. Rewritten on 2026-12-24 around the maintainer's decisions of that day (§2).  
+**Status:** Accepted (2026-12-25, by the maintainer). Rewritten on 2026-12-24 around the maintainer's decisions of that day (§2).  
 **Author:** Senior Software Architect  
 **Approver:** Fábio Mendes (`mendsec`)  
 **Confidence:** High  
@@ -103,8 +103,8 @@ Isolation now comes before the atomic system. A phase starts only when the gate 
 ## 7. Follow-up Actions (manual, after acceptance)
 
 1. Update the GitHub milestone descriptions to §5.1 and create M6. Move `#7` from M2 to M3.
-2. Create the `v0.1.0` issues for popups, client cursors, window management and the CI application test.
-3. Update the README roadmap, `DISTRO-DESIGN.md` §9 and `PRODUCT-VISION.md` to match §5.1. They point to this ADR until then.
+2. Done: the `v0.1.0` issues, in `spheradian/spheradian`.
+3. Done: the README roadmap and `DISTRO-DESIGN.md` §9 match §5.1, and `PRODUCT-VISION.md` refers to this ADR.
 
 ## 8. Related
 
