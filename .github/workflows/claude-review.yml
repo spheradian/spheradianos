@@ -67,7 +67,7 @@ jobs:
 
             Read `.github/claude-review-guidelines.md` first, then inspect the pull request using `gh pr view` and `gh pr diff`.
             Perform both a code quality review and a focused security audit following those guidelines.
-            Leave concise inline comments for line-specific issues (including CWE tags on security findings) and update the sticky PR comment with an ordered summary of findings and merge readiness.
+            Leave concise inline comments for line-specific issues (security findings in neutral terms, as section 4 of the guidelines says) and update the sticky PR comment with an ordered summary of findings and merge readiness.
 
   claude-on-demand:
     name: Claude On-Demand Mention

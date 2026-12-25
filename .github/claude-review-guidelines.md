@@ -28,5 +28,6 @@ Review every pull request against the rules in `docs/ENGINEERING-PLAN.md` and ac
 
 ## 4. Review Output Format
 - Start with a concise overall summary and merge readiness verdict.
-- Group findings by severity (`Critical`, `High`, `Medium`, `Low`), citing file/line, concrete impact (including CWE identifier for security issues), and a minimal fix.
+- Group findings by severity (`Critical`, `High`, `Medium`, `Low`), citing file/line, concrete impact, and a minimal fix.
+- Reviews are public. For a security finding, give only the file/line, the severity, the safe behaviour that is missing, and a minimal fix. Do not describe how it could be exploited, name the attack path, or add a CWE identifier; write `See private tracker` instead (`ADR-003`).
 - Skip formatting or lint nitpicks already enforced by Ruff, ShellCheck, shfmt, actionlint, zizmor, Opengrep, and Gitleaks.
