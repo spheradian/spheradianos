@@ -8,6 +8,8 @@
 **Impact:** Medium  
 **Reversibility:** Easy (before M3); Medium (after the builtins become a public interface)  
 
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) leaves one presentation, the fixed desktop. Where this ADR says Planisphere, read the fixed desktop. There is no switch between presentations.
+
 ## 1. Executive Summary
 
 The maintainer asked whether a fork of [`brush`](https://github.com/reubeno/brush), a Bash-compatible shell written in Rust, could serve SpheradianOS. The idea was especially for the 2D presentation, where it could act almost as a window manager for users who prefer a keyboard-driven, lightweight way of working.
@@ -69,7 +71,7 @@ A shell does not draw or manage windows. That stays the compositor's job (ADR-00
  ┌──────────────────────────┴───────────────────────────────┐
  │ spheradian-shell (separate process, Rust)                │
  │ brush-core + brush-builtins + brush-interactive          │
- │ scene builtins: warp, galaxy, win, domain, presentation… │
+ │ scene builtins: warp, galaxy, win, domain…               │
  │ ProcessLauncher ──▶ per-domain sandbox launcher (M5)     │
  └──────────────────────────────────────────────────────────┘
 ```
@@ -82,7 +84,6 @@ A shell does not draw or manage windows. That stays the compositor's job (ADR-00
   warp work                                # space warp to a galaxy (ADR-015 §5.2)
   win move --galaxy study firefox          # move a window between galaxies
   domain run personal -- foot              # launch inside a trust domain
-  presentation planisphere                 # live switch (ADR-015 §5.3)
   ```
 
   Each builtin maps to one command in the compositor's shared core, the same command a key or controller binding triggers. There is one command vocabulary.
@@ -96,7 +97,7 @@ A shell does not draw or manage windows. That stays the compositor's job (ADR-00
 ### 5.3 Compositor endpoint capabilities
 
 - The endpoint accepts a per-session token passed to `spheradian-shell` at launch. Other local processes cannot drive the desktop.
-- Capabilities are explicit: `scene.read`, `scene.arrange`, `domain.launch`, `presentation.switch`, `session.power`. Shells in high-risk domains get `scene.read` and `scene.arrange` limited to their own domain's windows.
+- Capabilities are explicit: `scene.read`, `scene.arrange`, `domain.launch`, `session.power`. Shells in high-risk domains get `scene.read` and `scene.arrange` limited to their own domain's windows.
 - No capability allows drawing over or imitating compositor chrome, including domain borders.
 
 ### 5.4 Staging
@@ -104,7 +105,7 @@ A shell does not draw or manage windows. That stays the compositor's job (ADR-00
 | Stage | Milestone | What ships | Done when |
 |---|---|---|---|
 | S1 | M2 | `brush-parser` only, in host tooling and tests: parse shell scripts in `config/includes.chroot/` for the ADR-012 §5.5 static check | The check uses the AST instead of regular expressions, with tests |
-| S2 | M3 | `spheradian-shell` with scene builtins, compositor endpoint with capabilities, console overlay; key and controller bindings expressed as builtin calls | Every action in the ADR-016 usability script can be done from the console and from a script, in both presentations |
+| S2 | M3 | `spheradian-shell` with scene builtins, compositor endpoint with capabilities, console overlay; key and controller bindings expressed as builtin calls | Every action in the ADR-016 usability script can be done from the console and from a script |
 | S3 | M5 | `ProcessLauncher` wired to the per-domain sandbox launcher; capability limits per domain | Anti-escape tests: no command typed or scripted in domain A starts a process outside A |
 | S4 | After M5 | Tier 0 text presentation: a text-mode session (tmux-like panes) driven by the same builtins and the same scene model | Tier 0 passes the usability tasks that do not need a graphical app |
 
@@ -159,7 +160,7 @@ If the tree or the memory cost is unacceptable, S2 falls back to Option C (IPC p
 ## 8. Open Questions
 
 1. Builtin namespace: plain names (`warp`) or a prefix (`sph warp`) to avoid clashing with user functions and existing commands?
-2. Should the console overlay be available in the Sphere presentation too, or only in Planisphere?
+2. *(Settled by ADR-019: there is one presentation.)*
 3. Login shell: does `spheradian-shell` become the default interactive shell in terminals, or only the console's shell, with `foot` keeping the user's choice?
 4. Stability policy for builtin names and flags before the first public release that ships S2.
 5. How the per-session token reaches `spheradian-shell` and how it is bound to one domain. The per-domain limit in §5.3 depends on this, so it is decided before this ADR is accepted. Analysis: see private tracker.

@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
-> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the 2D presentation a fixed workstation desktop and the default; the sphere moves into the transitions.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the 2D presentation a fixed workstation desktop and the only one. The sphere exists only in the boot animation, and the chart of this ADR is not used.
 
 ## 1. Executive Summary
 

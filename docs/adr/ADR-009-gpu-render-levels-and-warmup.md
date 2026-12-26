@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Easy  
 
-> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) limits render levels to the boot animation and the experimental Sphere; the default desktop runs on the 2D renderer.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) limits render levels to the boot animation; the desktop runs on the 2D renderer.
 
 ## 1. Executive Summary
 

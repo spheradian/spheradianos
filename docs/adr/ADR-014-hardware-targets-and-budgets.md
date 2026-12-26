@@ -8,7 +8,7 @@
 **Impact:** High  
 **Reversibility:** Medium  
 
-> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) makes the Planisphere RAM budget the default session budget; the Sphere budget applies only to the experimental presentation.
+> **Amended:** [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) leaves one presentation, the fixed desktop, on every machine. Where the tables below say Planisphere, read the fixed desktop. The Sphere row of the budgets and the CI test of the Sphere on `lavapipe` no longer apply. Where a table gives a machine a level of the Sphere, it is the level of the boot animation.
 
 ## 1. Executive Summary
 

@@ -1,7 +1,7 @@
-# ADR-019: A Fixed Workstation Desktop, Spherical Transitions, and a Seamless Boot Arrival
+# ADR-019: A Fixed Workstation Desktop and a Seamless Boot Arrival
 
 **Date:** 2026-11-30  
-**Status:** Accepted (2026-12-24, by the maintainer, including the interface colours of §5.6). Reviewing the Dash spike and repeating its measurements on the ADR-014 reference machines (§2) follow acceptance. Amended 2026-12-25: the title strip of an application with its own title bar may hide (§5.1).  
+**Status:** Accepted (2026-12-24, by the maintainer, including the interface colours of §5.6). Reviewing the Dash spike and repeating its measurements on the ADR-014 reference machines (§2) follow acceptance. Amended 2026-12-25: the title strip of an application with its own title bar may hide (§5.1). Amended 2026-12-25: the sphere exists only in the boot animation, so transitions follow straight paths (§5.2) and the immersive Sphere is removed (§5.5).  
 **Author:** Senior Software Architect  
 **Approver:** Fábio Mendes (`mendsec`)  
 **Confidence:** Medium  
@@ -15,7 +15,7 @@ Spheradian promises productivity first, with quality, speed and security. Neithe
 - The immersive Sphere asks people to work on curved surfaces in a space they move through.
 - The Planisphere of ADR-015 asks them to work on a projected chart.
 
-Both turn the spatial idea into something the user has to operate. The spatial idea belongs in the motion.
+Both turn the spatial idea into something the user has to operate. The spatial idea belongs in the boot animation.
 
 We decide:
 
@@ -26,9 +26,10 @@ We decide:
   - a file manager whose properties show domain and access control.
 
   People already know how to use every part of it. This is the 2D presentation of ADR-015 and the default on every machine.
-- **The sphere lives in the transitions.** Each workspace is a face of one sphere. Switching workspaces, opening, minimizing and restoring windows, and the arrival from boot move along spherical paths. A transition shows where something went. It is never a control, never a place to navigate, and never a reason to wait.
-- **No universe view and no galaxy map.** Nothing in the default desktop asks the user to steer a sphere or read a chart to get work done.
-- **The immersive Sphere stays, as an experimental option**, outside the M2 critical path.
+- **The sphere lives only in the boot animation.** That includes its last act, in which the sphere unrolls into the desktop (§5.3). Nothing in the desktop is a sphere, looks like one, or moves along one.
+- **Transitions are short and plain.** A transition shows where something went. It is never a control, never a place to navigate, and never a reason to wait.
+- **No universe view and no galaxy map.** Nothing in the desktop asks the user to steer a sphere or read a chart to get work done.
+- **The immersive Sphere is removed**, together with the Planisphere chart. Neither stays as an option or an experiment. Their code remains in the git history of `spheradian/spheradian`.
 - **The boot ends exactly where the desktop begins.** The last frame of the boot animation is the first interactive frame of the desktop, and the boot sound ends in the same instant. This is a measured contract (§5.4).
 
 ## 2. Context and Problem
@@ -58,7 +59,7 @@ We decide:
   - the transitions: which ones exist, their timing budgets, and their rules;
   - the end of the boot sequence: visual, sound, input, failure, and reduced motion;
   - how the seam and the transitions are measured;
-  - amendments to ADR-005, ADR-007, ADR-009, ADR-014, ADR-015, ADR-016, `BOOT-EXPERIENCE.md`, `BOOT-CONTINUUM.md`, and `PRODUCT-VISION.md`.
+  - amendments to ADR-005, ADR-007, ADR-009, ADR-014, ADR-015, ADR-016, ADR-017, `BOOT-EXPERIENCE.md`, `BOOT-CONTINUUM.md`, and `PRODUCT-VISION.md`.
 - **Out of scope:**
   - pixel-level design of the desktop, tuned in `spheradian/spheradian`;
   - the boot's earlier acts, Ignition to Sphere Entry, which keep their design;
@@ -69,42 +70,42 @@ We decide:
 - **Option A: Keep ADR-015 as written.** The Sphere is the default where the GPU allows it, and the Planisphere is a choice or a fallback. Work happens on the surface people are least likely to keep using.
 - **Option B: The Planisphere chart as the default.** It is flat and cheap, but still asks the user to read and steer a projection to find windows.
 - **Option C: A 2.5D dashboard presenter.** Measured in the Dash spike and rejected (the figures are provisional; see §2): it needs the same GPU stack as the Sphere, costs about 3x the Planisphere per frame, and flattens workspaces into lists.
-- **Option D: A conventional desktop with the sphere as boot branding only.** It is the easiest to adopt, but nothing would be new after the first minute.
-- **Option E (Chosen): A fixed workstation desktop, with the sphere expressed as the geometry of its transitions and of the boot arrival.**
+- **Option D (Chosen on 2026-12-25): A conventional desktop with the sphere in the boot animation only.** It is the easiest to adopt and has one renderer to maintain. What is new after the first minute has to come from the trust badges and from one container per application (ADR-020), not from the shape of the desktop.
+- **Option E (Chosen on 2026-12-24, replaced by Option D): A fixed workstation desktop, with the sphere expressed as the geometry of its transitions and of the boot arrival.**
 
 ## 5. Decision
 
 ### 5.1 The desktop
 
-| Part | What it does | Where the spherical model shows |
-|---|---|---|
-| **Menu bar** (top) | System menu, the focused application's menus, its badge where its title strip may hide, and status: network, clipboard, updates, clock | — |
-| **Taskbar** (bottom) | Search (apps, files, commands; `spheradian-core` `search`), numbered and named workspaces with their domain mix, the open windows of this workspace with their domain seal, battery | Workspaces are faces of one sphere. Their order on the taskbar is their order around it |
-| **Windows** | Normal application windows: move, resize, maximize, snap to halves, fullscreen on request. Every title strip is drawn by the compositor and carries the trust-domain colour, seal pattern, and badge. It is always visible, except where the rule below lets it hide. **The client never writes into the badge and seal region.** Its title and `app_id` go in a separate, clipped region with a fixed style. The compositor strips control and bidirectional-override characters, escapes text that imitates a badge (bracketed domain names, `//` separators, lookalike glyphs), and limits the title to 80 characters. A compositor-drawn footer shows domain, network and clipboard state. **Fullscreen keeps a trust indicator:** a compositor-drawn edge in the window's domain colour and seal pattern stays on screen, the alert band stays above the window, and `Super` (or the controller's View button) reveals the title strip and taskbar over it. The client cannot cover or draw any of these. `Super` and View are reserved by the compositor: they are never forwarded to clients, and a client cannot capture them through a keyboard-shortcuts inhibitor or a grab | Open, minimize and restore follow a short arc (§5.2) |
-| **File manager and properties** | Places by domain (Vault, Quarantine, and so on). Properties show the trust domain, the file's origin, and its access control, such as network for the app that opens it, and copying to other domains | — |
-| **System alerts** | A reserved band drawn by the compositor, which applications cannot draw over or imitate. Alerts are told apart by shape and text (hazard stripes), never by red alone, because red is the disposable domain's colour | — |
+| Part | What it does |
+|---|---|
+| **Menu bar** (top) | System menu, the focused application's menus, its badge where its title strip may hide, and status: network, clipboard, updates, clock |
+| **Taskbar** (bottom) | Search (apps, files, commands; `spheradian-core` `search`), numbered and named workspaces with their domain mix, the open windows of this workspace with their domain seal, battery |
+| **Windows** | Normal application windows: move, resize, maximize, snap to halves, fullscreen on request. Every title strip is drawn by the compositor and carries the trust-domain colour, seal pattern, and badge. It is always visible, except where the rule below lets it hide. **The client never writes into the badge and seal region.** Its title and `app_id` go in a separate, clipped region with a fixed style. The compositor strips control and bidirectional-override characters, escapes text that imitates a badge (bracketed domain names, `//` separators, lookalike glyphs), and limits the title to 80 characters. A compositor-drawn footer shows domain, network and clipboard state. **Fullscreen keeps a trust indicator:** a compositor-drawn edge in the window's domain colour and seal pattern stays on screen, the alert band stays above the window, and `Super` (or the controller's View button) reveals the title strip and taskbar over it. The client cannot cover or draw any of these. `Super` and View are reserved by the compositor: they are never forwarded to clients, and a client cannot capture them through a keyboard-shortcuts inhibitor or a grab |
+| **File manager and properties** | Places by domain (Vault, Quarantine, and so on). Properties show the trust domain, the file's origin, and its access control, such as network for the app that opens it, and copying to other domains |
+| **System alerts** | A reserved band drawn by the compositor, which applications cannot draw over or imitate. Alerts are told apart by shape and text (hazard stripes), never by red alone, because red is the disposable domain's colour |
 
 - **The strip may hide where it would be a second title bar.** Some applications, such as Firefox, insist on a title bar of their own.
   - **The compositor decides, and a strip is visible unless its rule allows hiding.** The strip of a window may hide only if both hold: the window has a title bar of its own, and the compositor's rule allows it. The rule allows windows with the `NO ISOLATION` badge (ADR-020), which promises no protection. Until applications run in containers, that is every window, Firefox included. For any other badge the strip stays, whatever the application asks for. Applications in containers therefore keep a visible strip. Whether it may hide on some of them, such as Firefox, is settled with `v0.3.0`. That needs a list that the compositor owns and an identity that the launcher gives, never the `app_id`.
   - Where it may hide, it does so by default, and the application gets its row. The user can choose to keep it always visible.
   - The compositor shows it for 2 s whenever the window comes to the front, when the pointer rests at the window's top edge for 150 ms, and as long as `Super` is held. On a window without room above it, such as a maximized one, the strip lies over the content, so there the pointer alone does not bring it. It appears and disappears without motion, so reduced motion changes nothing.
   - While it is hidden, the domain edge around the window and the domain seal in the taskbar stay on screen. While that window has the keyboard, the menu bar also shows its badge, with symbol and text.
-- **One model, still.** Workspaces are the galaxies of `spheradian-core`, and windows keep their record there. The window's (θ, φ, r) coordinates no longer set its place on screen. They are used only by the experimental Sphere and to compute transition paths.
+- **One flat model.** `spheradian-core` keeps the workspaces and the place of every window on the screen. Windows have no (θ, φ, r) coordinates any more.
 - **Controller and keyboard** (`PRODUCT-VISION.md` §3 rule 4):
   - The controller's shoulder buttons and `Super`+`[`/`]` move between workspaces, and `Super`+`1…9` jumps to one.
   - Search is one key away, and every menu, taskbar item and dialog is reachable by focus order.
   - Focus is always visible, drawn as corner brackets.
 
-### 5.2 The spherical transitions
+### 5.2 The transitions
 
 Transitions are feedback. They show where a window or a workspace went. They are not a control and never delay work.
 
 | Transition | Budget | Path |
 |---|---:|---|
-| Switch workspace | 160 ms | Both workspaces turn about one vertical axis, as neighbouring faces of the sphere, in the direction of their order |
-| Open or restore a window | 140 ms | Rises from its taskbar slot along a short arc to its place |
-| Minimize | 120 ms | Returns along the same arc into its own taskbar slot |
-| Maximize, snap, unmaximize | 120 ms | Straight interpolation of the frame; no spherical path, because the window does not change place in the model |
+| Switch workspace | 160 ms | Both workspaces slide sideways, in the direction of their order |
+| Open or restore a window | 140 ms | Rises from its taskbar slot in a straight line to its place |
+| Minimize | 120 ms | Returns on the same line into its own taskbar slot |
+| Maximize, snap, unmaximize | 120 ms | Straight interpolation of the frame |
 | Arrival from boot | about 1.8 s, once per boot | §5.3 |
 
 Rules, each with a test (§5.4):
@@ -114,7 +115,7 @@ Rules, each with a test (§5.4):
 3. **No transition is longer than 180 ms**, except the boot arrival, which any input skips. Its closing cross-fade is 150–250 ms when it ends normally, and exactly 150 ms when it ends early by a skip, an alert or a failure. Under reduced motion it is 100 ms in every case, normal or early.
 4. **No idle animation.** When nothing changes, nothing is drawn. The only idle frames are damage-driven updates of visible state: the clock once a minute, and a status item (network, battery, updates) when its value actually changes.
 5. **Reduced motion is instant.** With `spheradian.motion=reduced`, every transition in this table is a single-frame cut. To keep the change visible, the destination (the workspace number or the window's taskbar slot) gets a static outline that stays until the next input, with no motion, so removing it never needs a timer frame. The boot arrival is the only exception: it keeps the 100 ms cross-fade of §5.3, because a cut there would be the seam this ADR removes.
-6. **Cheap on every renderer.** Paths are 2D transforms of surfaces the compositor already has (translation, scale, a perspective tilt), so they run on Smithay's GLES 2 renderer. On Pixman, transitions without perspective fall back to translation and scale.
+6. **Cheap on every renderer.** Paths are 2D transforms of surfaces the compositor already has (translation and scale), so they run on Smithay's GLES 2 renderer and on Pixman alike.
 
 ### 5.3 The boot arrival
 
@@ -185,8 +186,8 @@ Each item is an automated test unless marked otherwise.
 
 ### 5.5 Selection and switches
 
-- `spheradian.presentation=desktop|sphere|auto`. The default and `auto` mean the fixed desktop, on the best renderer available (GLES 2 preferred, Pixman as the fallback). `sphere` selects the experimental immersive presentation where render levels allow it.
-- ADR-009 render levels now govern the boot animation (tier 3) and the experimental Sphere.
+- There is one presentation, so there is no switch for it. The desktop uses the best renderer available (GLES 2 preferred, Pixman as the fallback).
+- ADR-009 render levels now govern only the boot animation (tier 3).
 
 ### 5.6 Interface colours
 
@@ -235,11 +236,11 @@ Interface colours. `tests/test_interface_colours.py` reads both tables and check
 - **Pros:**
   - The default is familiar enough to adopt on the first day and runs on every supported machine.
   - Productivity is protected by rule and by test: every action happens at frame 0, and no transition can make anyone wait.
-  - Spheradian's identity is still visible in three places: the trust domains on every window (§5.1 says when a title strip may hide), file and alert; the spherical transitions; and a boot that lands on the desktop with no seam.
+  - Spheradian's identity is visible in two places: the trust domains on every window (§5.1 says when a title strip may hide), file and alert; and a boot that lands on the desktop with no seam.
   - One presenter carries the M2 quality bar instead of two. It is also the one ADR-014 can check in CI without a GPU.
 - **Cons:**
-  - Most of the time the sphere is not visible. Usability round 1 must check that people still find the product new (ADR-015 §5.6 point 2).
-  - The ADR-015 chart and the window coordinates lose their role on screen. The projection code in `spheradian-core` stays, but only the experimental Sphere and the transition paths use it.
+  - After the boot the sphere is not visible at all. Usability round 1 must check that people still find the product new (ADR-015 §5.6 point 2).
+  - The work on the immersive Sphere, the ADR-015 chart and the browser demo is given up. Taking any of it up again needs a new decision.
   - The compositor must provide a boot layer and drive the boot clock, which `cage` cannot do. The arrival is built with the live system (M3, ADR-016), once the image starts the real desktop. Until then, the current `cage` hand-off keeps its known gap.
   - Scheduling sound by the reported device delay is more complex than spawning `aplay`, and needs PipeWire or ALSA timing in the image early.
 - **Amends** (until each document is updated, its banner points here):
@@ -248,15 +249,16 @@ Interface colours. `tests/test_interface_colours.py` reads both tables and check
     - In M2, "hosting real Wayland applications on the sphere" becomes "on the fixed desktop".
     - "Minimal Planisphere" becomes "the fixed desktop with workspaces and the transitions of §5.2".
     - The seamless boot arrival (visual and sound) stays in M3, because it needs an image that starts the real desktop.
-    - The immersive Sphere leaves M2.
+    - The immersive Sphere is removed from its table of deferred items, and `wgpu` stays only for the boot animation.
   - **ADR-005:** The boot sound ends at `T_arrive` and is scheduled by the device's reported output delay, not from the moment the player is spawned (§5.3).
   - **ADR-007:** The `cage` hand-off stays as it is, with its known gap, until the compositor owns the boot layer and the seam (M3).
-  - **ADR-009:** Render levels apply to the boot animation and the experimental Sphere.
-  - **ADR-014:** The "Session RAM, Sphere" budget applies only to the experimental presentation. The Planisphere budget becomes the default session budget.
+  - **ADR-009:** Render levels apply only to the boot animation.
+  - **ADR-014:** The "Session RAM, Sphere" budget has no subject any more. The Planisphere budget becomes the default session budget.
+  - **ADR-017:** There is no switch between presentations, and the console overlay belongs to the fixed desktop.
   - **`BOOT-EXPERIENCE.md`:** §1 (the viewer arrives in the desktop of a workspace, not inside the sphere), §3 (the Unfold row), §5 (the compositor owns the seam), and §12 (the B4 and B5 targets).
   - **`docs/BOOT-CONTINUUM.md`:** The dissolve act ends in the unroll and the arrival frame. `boot-handoff.json` gains the arrival contract: the desktop's first frame, `T_arrive`, and the cross-fade length.
   - **`PRODUCT-VISION.md`:**
-    - §2 and §5 call the spherical desktop "the main presentation".
+    - §1 to §6 and §8 described the spherical desktop. They were revised on 2026-12-25.
     - §3 rule 5 ("Fullscreen by default. No window chrome") changes: windows have compositor-drawn title strips, because that is where trust is shown, and fullscreen is one key away.
 
 ## 7. Security and Compliance

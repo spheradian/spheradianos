@@ -28,7 +28,7 @@ Isolation now comes before the atomic system. A phase starts only when the gate 
   - The desktop is Spheradian's own Smithay compositor from the start, not another compositor used as a bridge. The accepted cost is that the first users arrive later.
   - The fixed desktop of [ADR-019](ADR-019-fixed-desktop-spherical-transitions.md) is the default.
   - Isolation comes before the atomic system.
-  - The 2D desktop is drawn with Smithay's renderer. `wgpu` stays for the boot animation and the experimental Sphere.
+  - The 2D desktop is drawn with Smithay's renderer. `wgpu` stays for the boot animation.
 - **The historical risk of spatial desktops is daily usability, not technology.** Finding out early is cheaper.
 
 ## 3. Scope
@@ -83,7 +83,6 @@ Isolation now comes before the atomic system. A phase starts only when the gate 
 
 | Item | Returns when |
 |---|---|
-| Immersive Sphere, galaxies and warp | `v0.2.0` passes its gate. Until then they stay in the code as an experimental mode |
 | New features in the niri-based workstation | Not planned; it stays as a reference |
 | Seamless boot arrival and boot sound | The image starts the real desktop (`v0.4.0`) |
 | Command layer on `brush` (ADR-017) | People using `v0.3.0` ask for automation |
